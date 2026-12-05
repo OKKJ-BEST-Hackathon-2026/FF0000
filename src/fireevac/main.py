@@ -11,6 +11,7 @@ Kiedy powstaną moduły, osoba A podłączy je tutaj (tylko w tym pliku moduły 
 import argparse
 import asyncio
 import logging
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -121,8 +122,12 @@ def main(argv: list[str] | None = None) -> None:
     )
     args = parser.parse_args(argv)
 
+    # Komunikaty na zwykłe wyjście (stdout), żeby PowerShell nie pokazywał ich na czerwono.
     logging.basicConfig(
-        level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", datefmt="%H:%M:%S"
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(message)s",
+        datefmt="%H:%M:%S",
+        stream=sys.stdout,
     )
     load_dotenv(PROJECT_ROOT / ".env")
     config = load_config(args.config)
