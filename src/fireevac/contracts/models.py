@@ -427,8 +427,10 @@ class SituationReport(ContractModel):
     alarm_order_room_ids: list[RoomId] = Field(default_factory=list)
     rooms_on_fire: list[RoomId] = Field(default_factory=list)
     fire_seats: NonNegativeInt = 0  # liczba niezależnych ognisk
-    blocked_exits: list[RoomId] = Field(default_factory=list)
-    open_exits: list[RoomId] = Field(default_factory=list)
+    blocked_exits: list[RoomId] = Field(default_factory=list)  # zastawione lub zadymione
+    open_exits: list[RoomId] = Field(default_factory=list)  # drożne i da się do nich dojść
+    # Wyjście samo drożne, ale każde dojście do niego (sąsiednie pomieszczenie) nieprzejezdne.
+    cut_off_exits: list[RoomId] = Field(default_factory=list)
     impassable_rooms: list[RoomId] = Field(default_factory=list)
     recommended_teams: NonNegativeInt | None = None  # szacowana liczba rot do rozpoznania
 

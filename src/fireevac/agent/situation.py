@@ -2,8 +2,8 @@
 
 Wersja podstawowa opisuje tylko pożar: czas od pierwszego alarmu, kolejność alarmów (kierunek
 dymu), co się pali, ile jest ognisk, co jest nieprzejezdne, które wyjścia są zablokowane,
-a które drożne. Ludzi, rot i substancji niebezpiecznych nie podaje - pola zostają puste
-(None = nie wiadomo, a nie 0).
+które odcięte (nie da się do nich dojść), a które drożne. Ludzi, rot i substancji
+niebezpiecznych nie podaje - pola zostają puste (None = nie wiadomo, a nie 0).
 """
 
 from fireevac.contracts.models import (
@@ -32,8 +32,22 @@ def build_situation_report(building: Building, snapshot: SimulationSnapshot) -> 
         all_doors_blocked = bool(exit_doors) and all(s.is_blocked for s in exit_doors)
         return all_doors_blocked or not room_state(room_id).passable
 
+    def exit_cut_off(room_id: RoomId) -> bool:
+        """Do wyjścia nie da się dojść: każde sąsiednie pomieszczenie za niezastawionymi
+        drzwiami jest nieprzejezdne."""
+        approaches = [
+            other
+            for d in building.doors
+            if room_id in d.room_ids and not door_state(d.id).is_blocked
+            for other in d.room_ids
+            if other != room_id
+        ]
+        return not any(room_state(r).passable for r in approaches)
+
     on_fire = [r.id for r in building.rooms if room_state(r.id).fire > 0]
     exits = [r.id for r in building.rooms if r.is_exit]
+    blocked = [r for r in exits if exit_blocked(r)]
+    cut_off = [r for r in exits if r not in blocked and exit_cut_off(r)]
     alarm_times = [
         s.triggered_at_s for s in snapshot.detectors if s.triggered and s.triggered_at_s is not None
     ]
@@ -45,8 +59,9 @@ def build_situation_report(building: Building, snapshot: SimulationSnapshot) -> 
         alarm_order_room_ids=_alarm_order(building, snapshot),
         rooms_on_fire=on_fire,
         fire_seats=_count_fire_seats(building, on_fire),
-        blocked_exits=[r for r in exits if exit_blocked(r)],
-        open_exits=[r for r in exits if not exit_blocked(r)],
+        blocked_exits=blocked,
+        open_exits=[r for r in exits if r not in blocked and r not in cut_off],
+        cut_off_exits=cut_off,
         impassable_rooms=[r.id for r in building.rooms if not room_state(r.id).passable],
     )
 

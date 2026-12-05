@@ -31,7 +31,7 @@ ROOT = Path(__file__).resolve().parents[1]
 @pytest.fixture
 def demo():
     config = yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8"))
-    building = read_json(ROOT / config["building"], Building)
+    building = read_json(ROOT / config["example_building"], Building)
     return building, Scenario.model_validate(config["scenario"]), config["simulation"]
 
 

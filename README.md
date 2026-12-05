@@ -52,10 +52,24 @@ Na końcu powinien pojawić się zielony napis `passed` i ani jednego `failed`.
 ### 4. Uruchom program
 
 ```
-uv run fireevac --ticks 2
+uv run fireevac
 ```
 
-To krótka próba: program wczytuje budynek, dwa razy podaje stan pożaru, wypisuje meldunek dla dowódcy i kończy pracę. Bez `--ticks 2` działa bez końca. Zatrzymujesz go klawiszami **Ctrl+C**.
+Program wczytuje całe IV piętro i symuluje pożar w pokoju 414A. Co 15 sekund pożaru wypisuje meldunek dla dowódcy. Po 10 minutach symulacji sam kończy pracę. Działa w czasie rzeczywistym, więc trwa to naprawdę 10 minut. Wcześniej zatrzymasz go klawiszami **Ctrl+C**.
+
+Na pokaz można go przyspieszyć:
+
+```
+uv run fireevac --speed 10
+```
+
+`--speed 10` oznacza 10 razy szybciej, czyli 10 minut pożaru w 1 minutę. `--speed 60` mieści całość w około 10 sekund.
+
+Krótka próba, czy wszystko działa (wczytanie budynku, pierwszy meldunek, koniec):
+
+```
+uv run fireevac --ticks 2
+```
 
 ### Gdy coś nie działa
 

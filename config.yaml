@@ -1,8 +1,10 @@
 # Konfiguracja projektu. Każdy moduł ma swoją sekcję - zmieniaj tylko swoją.
 
 # ------------------------------------------------ wspólne (właściciel: A)
-building: data/demo/building.json
-example_snapshot: data/demo/snapshot_example.json  # używany, dopóki nie ma symulacji
+building: data/demo/building2.json  # pełne IV piętro - na nim działa program
+# Mały fragment piętra i pasująca do niego stopklatka - dane do testów (zawsze w parze).
+example_building: data/demo/building.json
+example_snapshot: data/demo/snapshot_example.json
 
 scenario:
   name: "Pożar w pokoju 414A"

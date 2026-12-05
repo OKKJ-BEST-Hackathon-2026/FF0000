@@ -2,7 +2,7 @@
 
 import pytest
 
-from fireevac.agent.advisor import ReportAdvisor, render_report
+from fireevac.agent.advisor import ReportAdvisor, grouped, render_report, room_label
 from fireevac.agent.situation import build_situation_report
 from fireevac.contracts.models import (
     Building,
@@ -20,7 +20,7 @@ CONFIG = load_config(DEFAULT_CONFIG)
 
 @pytest.fixture
 def building() -> Building:
-    return read_json(CONFIG.building, Building)
+    return read_json(CONFIG.example_building, Building)
 
 
 @pytest.fixture
@@ -133,9 +133,10 @@ async def test_advisory_for_example_snapshot(
     assert advisory.text == (
         "KRYTYCZNE. IV piętro, 1 min 25 s od pierwszego alarmu.\n"
         "Ogień: pokój 414A. Ognisk: 1.\n"
-        "Kierunek dymu: pokój 414A, korytarz KOR-2, korytarz KOR-1, korytarz KOR-3.\n"
-        "Nieprzejezdne: pokój 414A, korytarz KOR-2.\n"
-        "Zablokowane wyjścia: klatka K3.\n"
+        "Pierwsza czujka: pokój 414A. Dym idzie: korytarz KOR-2, korytarz KOR-1, "
+        "korytarz KOR-3. Alarm w 4 pomieszczeniach.\n"
+        "Nieprzejezdne: korytarz KOR-2; pokój 414A.\n"
+        "Zablokowane wyjście: klatka K3.\n"
         "Jedyne drożne wyjście: klatka K2.\n"
         "Brak danych o ludziach."
     )
@@ -181,14 +182,69 @@ async def test_fire_with_free_exits_is_a_warning(
 def test_no_open_exit(building: Building, snapshot: SimulationSnapshot) -> None:
     text = text_for(building, with_rooms(snapshot, K2={"passable": False}))
 
-    assert "Zablokowane wyjścia: klatka K2, klatka K3." in text
-    assert "Brak drożnych wyjść!" in text
+    assert "Zablokowane wyjścia: klatki K2, K3." in text
+    assert "Brak dostępnych wyjść!" in text
 
 
-def test_whole_corridor_is_summarised(building: Building, snapshot: SimulationSnapshot) -> None:
+def test_long_room_list_is_shortened(building: Building, snapshot: SimulationSnapshot) -> None:
     side_rooms = ["414A", "414B", "416A", "413A", "413B", "415A"]  # wszystkie przy KOR-2
     smoky = with_rooms(snapshot, **{r: {"passable": False} for r in side_rooms})
 
-    assert "Nieprzejezdne: korytarz KOR-2 i wszystkie pomieszczenia przy nim (6)." in text_for(
-        building, smoky
+    assert "Nieprzejezdne: korytarz KOR-2; pokoje 414A, 414B, 416A, 413A i jeszcze 2." in (
+        text_for(building, smoky)
     )
+
+
+def test_kitchen_heat_detector_is_not_smoke_path(
+    building: Building, snapshot: SimulationSnapshot
+) -> None:
+    detectors = [
+        s.model_copy(update={"triggered": True, "triggered_at_s": 100.0})
+        if s.detector_id == "CZ-KUCHNIA"
+        else s
+        for s in snapshot.detectors
+    ]
+    text = text_for(building, snapshot.model_copy(update={"detectors": detectors}))
+
+    assert (
+        "Pierwsza czujka: pokój 414A. Dym idzie: korytarz KOR-2, korytarz KOR-1, "
+        "korytarz KOR-3. Alarm w 5 pomieszczeniach."
+    ) in text
+
+
+async def test_exit_with_smoky_approach_is_cut_off(
+    building: Building, snapshot: SimulationSnapshot
+) -> None:
+    smoky_hall = with_rooms(snapshot, **{"KOR-1": {"passable": False}})
+    report = build_situation_report(building, smoky_hall)
+    advisory = await ReportAdvisor().assess(building, smoky_hall)
+
+    assert report.cut_off_exits == ["K2"]
+    assert report.open_exits == []
+    assert advisory.priority is Priority.CRITICAL
+    assert "K2" in advisory.room_ids
+    assert "Klatka K2 odcięta – dojście (korytarz KOR-1) nieprzejezdne." in advisory.text
+    assert "Brak dostępnych wyjść!" in advisory.text
+
+
+# ------------------------------------------------------------ pełne IV piętro
+
+
+@pytest.fixture
+def full_floor() -> Building:
+    return read_json(CONFIG.building, Building)
+
+
+def test_vestibule_is_named_from_plan(full_floor: Building) -> None:
+    assert room_label(full_floor, "P-414") == "przedpokój 414A/414B"
+    assert room_label(full_floor, "KUCHNIA-K3") == "kuchnia przy klatce K3"
+    assert grouped(full_floor, ["414A", "P-414"]) == "pokój 414A; przedpokój 414A/414B"
+
+
+def test_many_vestibules_are_counted(full_floor: Building) -> None:
+    rooms = ["KOR-2", "P-414", "414A", "414B", "P-416", "P-415", "P-417", "KOR-3"]
+    assert grouped(full_floor, rooms) == "korytarze KOR-2, KOR-3; pokoje 414A, 414B; 4 przedpokoje"
+
+    vestibules = [r.id for r in full_floor.rooms if r.id.startswith("P-")]
+    assert grouped(full_floor, vestibules[:5]) == "5 przedpokojów"
+    assert grouped(full_floor, vestibules[:22]) == "22 przedpokoje"

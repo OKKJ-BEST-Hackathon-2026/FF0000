@@ -20,7 +20,7 @@ CONFIG = load_config(DEFAULT_CONFIG)
 
 @pytest.fixture
 def building() -> Building:
-    return read_json(CONFIG.building, Building)
+    return read_json(CONFIG.example_building, Building)
 
 
 @pytest.fixture

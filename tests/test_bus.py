@@ -116,9 +116,39 @@ async def test_publish_rejects_non_event() -> None:
         await InMemoryEventBus().publish("to nie jest zdarzenie")  # type: ignore[arg-type]
 
 
-async def test_main_runs_with_example_data(caplog: pytest.LogCaptureFixture) -> None:
-    with caplog.at_level(logging.INFO, logger="fireevac"):
+async def test_main_runs_simulation_on_full_floor(caplog: pytest.LogCaptureFixture) -> None:
+    with caplog.at_level(logging.DEBUG, logger="fireevac"):
         await run(load_config(DEFAULT_CONFIG), ticks=2, interval_s=0)
+
     assert "[building.loaded]" in caplog.text
+    assert "145 pomieszczeń" in caplog.text  # pełne IV piętro, nie fragment
     assert caplog.text.count("[simulation.tick]") == 2
     assert "ogień w 414A" in caplog.text
+    assert caplog.text.count("[agent.advisory]") == 1  # meldunek od razu na starcie
+    # W konsoli (poziom INFO) nie ma stanów z każdej sekundy - tylko budynek i meldunki.
+    ticks_on_console = [
+        r for r in caplog.records if r.levelno >= logging.INFO and "simulation.tick" in r.message
+    ]
+    assert ticks_on_console == []
+
+
+async def test_main_reports_every_interval_and_stops_at_end(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    config = load_config(DEFAULT_CONFIG)
+    short = config.model_copy(
+        update={"scenario": config.scenario.model_copy(update={"duration_s": 40.0})}
+    )
+    with caplog.at_level(logging.INFO, logger="fireevac"):
+        await run(short, interval_s=0)
+
+    # Meldunki co 15 s czasu pożaru: 0, 15, 30 i końcowy po 40 s.
+    assert caplog.text.count("[agent.advisory]") == 4
+    assert "meldunek dla dowódcy (30 s symulacji)" in caplog.text
+    assert "meldunek dla dowódcy (40 s symulacji)" in caplog.text
+    assert "Koniec symulacji po 40 s." in caplog.text
+
+
+async def test_speed_must_be_positive() -> None:
+    with pytest.raises(ValueError):
+        await run(load_config(DEFAULT_CONFIG), ticks=1, speed=0)
