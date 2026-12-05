@@ -24,6 +24,8 @@ simulation:
     speed_normal_m_s: 1.2   # prędkość marszu
     speed_reduced_m_s: 0.6  # osoba o ograniczonej mobilności
     door_flow_per_m_s: 1.3  # ile osób na sekundę na metr szerokości drzwi
+    smoke_incapacitating: 0.8  # tyle dymu w pomieszczeniu = utrata przytomności
+    fire_incapacitating: 0.5   # tyle ognia w pomieszczeniu = utrata przytomności
 
 # ------------------------------------------------ moduł 3: agent (właściciel: A)
 agent:

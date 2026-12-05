@@ -84,7 +84,7 @@ def statuses(building, time_s, drills_done=False, smoky_room=None, alarm_at=None
         unaware_people(building),
         rooms,
         detectors,
-        [],
+        calm(building)[1],
         time_s,
         drills_done,
         CONFIG.simulation,
@@ -168,3 +168,40 @@ def test_door_congestion(building):
     ]
     after = run(building, crowd, 1)
     assert sum(p.room_id == "412B" for p in after) == 9  # przez drzwi przeszła 1 osoba
+
+
+# ------------------------------------------------------------ uwięzieni i nieprzytomni (C2.4)
+
+
+def after_one_tick(building, snapshot, room_id, doors=None):
+    doors = doors or snapshot.doors
+    routes = compute_routes(building, snapshot.rooms, doors)
+    person = evacuating("P1", room_id)
+    args = (snapshot.rooms, snapshot.detectors, routes, snapshot.time_s, False)
+    return move_people(building, [person], *args, CONFIG.simulation)[0]
+
+
+def test_no_safe_route_means_trapped(building, snapshot):
+    person = after_one_tick(building, snapshot, "416B")
+    assert person.status == PersonStatus.TRAPPED
+    assert person.room_id == "416B"
+
+
+def test_trapped_person_escapes_when_exit_unblocked(building, snapshot):
+    doors = [d.model_copy(update={"is_blocked": False}) for d in snapshot.doors]
+    assert after_one_tick(building, snapshot, "416B", doors).status == PersonStatus.EVACUATING
+
+
+def test_smoke_only_in_own_room_does_not_trap(building, snapshot):
+    person = after_one_tick(building, snapshot, "KOR-2")  # zadymiony, ale KOR-1 jest wolny
+    assert person.status == PersonStatus.EVACUATING
+
+
+def test_fire_incapacitates(building, snapshot):
+    person = after_one_tick(building, snapshot, "414A")
+    assert person.status == PersonStatus.INCAPACITATED
+    assert person.position is None  # nie ruszyła się ze środka pokoju (brak pozycji startowej)
+
+
+def test_light_smoke_does_not_stop_escape(building, snapshot):
+    assert after_one_tick(building, snapshot, "KOR-1").status == PersonStatus.EVACUATING

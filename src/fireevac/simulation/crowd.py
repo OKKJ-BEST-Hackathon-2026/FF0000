@@ -34,6 +34,8 @@ class PeopleSettings(BaseModel):
     speed_normal_m_s: float
     speed_reduced_m_s: float
     door_flow_per_m_s: float
+    smoke_incapacitating: float
+    fire_incapacitating: float
 
 
 def move_people(
@@ -46,25 +48,49 @@ def move_people(
     drills_done: bool,
     settings: Mapping[str, Any],
 ) -> list[Person]:
-    """Zwraca nowy stan osób po chwili `time_s`: kto zaczął uciekać i dokąd doszedł."""
+    """Nowy stan osób po chwili `time_s`: kto ucieka, kto uwięziony, kto nieprzytomny."""
     cfg = PeopleSettings.model_validate(settings["people"])
     dt = float(settings["tick_s"])
-    smoke = {r.room_id: r.smoke for r in rooms}
+    state = {r.room_id: r for r in rooms}
+    route_by_room = {r.from_room_id: r for r in routes}
     alarms = [d.triggered_at_s for d in detectors if d.triggered_at_s is not None]
     alarm_deadline = min(alarms) + cfg.alarm_reaction_s if alarms else float("inf")
 
     def reacts(person: Person) -> bool:
-        if smoke.get(person.room_id, 0.0) >= cfg.smoke_alert:
+        room = state.get(person.room_id)
+        if room is not None and room.smoke >= cfg.smoke_alert:
             return True
         return time_s >= min(_reaction_delay(person.id, drills_done, cfg), alarm_deadline)
 
-    walker = _Walker(building, routes, cfg, dt)
+    def overcome(room_id: str) -> bool:
+        room = state.get(room_id)
+        return room is not None and (
+            room.smoke >= cfg.smoke_incapacitating or room.fire >= cfg.fire_incapacitating
+        )
+
+    def can_escape(room_id: str) -> bool:
+        """Jest droga bez zagrożeń przed osobą (zagrożenie we własnym pokoju nie zatrzymuje)."""
+        route = route_by_room.get(room_id)
+        if route is None:
+            return False
+        return route.safe or all(state[r].passable for r in route.path[1:] if r in state)
+
+    walker = _Walker(building, route_by_room, cfg, dt)
     result = []
     for p in people:
+        if p.status in (PersonStatus.EVACUATED, PersonStatus.INCAPACITATED):
+            result.append(p)
+            continue
+        if overcome(p.room_id):
+            result.append(p.model_copy(update={"status": PersonStatus.INCAPACITATED}))
+            continue
         if p.status == PersonStatus.UNAWARE and reacts(p):
             p = p.model_copy(update={"status": PersonStatus.EVACUATING})
-        if p.status == PersonStatus.EVACUATING:
-            p = walker.walk(p)
+        if p.status in (PersonStatus.EVACUATING, PersonStatus.TRAPPED):
+            if can_escape(p.room_id):
+                p = walker.walk(p.model_copy(update={"status": PersonStatus.EVACUATING}))
+            else:
+                p = p.model_copy(update={"status": PersonStatus.TRAPPED})
         result.append(p)
     return result
 
@@ -79,9 +105,11 @@ def _reaction_delay(person_id: str, drills_done: bool, cfg: PeopleSettings) -> f
 class _Walker:
     """Przesuwa osoby po trasach w jednym ticku i pilnuje przepustowości drzwi."""
 
-    def __init__(self, building: Building, routes: list[Route], cfg: PeopleSettings, dt: float):
+    def __init__(
+        self, building: Building, routes: dict[str, Route], cfg: PeopleSettings, dt: float
+    ):
         self.building = building
-        self.routes = {r.from_room_id: r for r in routes}
+        self.routes = routes
         self.cfg = cfg
         self.dt = dt
         self.passed = Counter[str]()  # ile osób przeszło przez drzwi w tym ticku
