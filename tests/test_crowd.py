@@ -5,6 +5,8 @@ import pytest
 from fireevac.contracts.models import (
     Building,
     DetectorState,
+    DoorState,
+    Mobility,
     Person,
     PersonStatus,
     RoomState,
@@ -13,7 +15,7 @@ from fireevac.contracts.models import (
 )
 from fireevac.main import DEFAULT_CONFIG, load_config
 from fireevac.simulation.crowd import move_people
-from fireevac.simulation.routing import compute_routes
+from fireevac.simulation.routing import compute_routes, distance, room_center
 
 CONFIG = load_config(DEFAULT_CONFIG)
 
@@ -107,3 +109,62 @@ def test_smoke_in_room_means_immediate_reaction(building):
 def test_alarm_shortens_hesitation(building):
     assert set(statuses(building, 89, alarm_at=30).values()) == {PersonStatus.UNAWARE}
     assert set(statuses(building, 90, alarm_at=30).values()) == {PersonStatus.EVACUATING}
+
+
+# ------------------------------------------------------------ ruch ludzi (C2.3)
+
+
+def calm(building):
+    """Budynek bez zagrożeń: wszystkie przejścia drożne, nic nie zablokowane."""
+    rooms = [RoomState(room_id=r.id) for r in building.rooms]
+    doors = [DoorState(door_id=d.id) for d in building.doors]
+    return rooms, compute_routes(building, rooms, doors)
+
+
+def run(building, people, ticks):
+    rooms, routes = calm(building)
+    for t in range(ticks):
+        people = move_people(building, people, rooms, [], routes, t, False, CONFIG.simulation)
+    return people
+
+
+def ticks_to_evacuate(building, person, limit=120):
+    for t in range(1, limit):
+        if run(building, [person], t)[0].status == PersonStatus.EVACUATED:
+            return t
+    raise AssertionError("osoba nie dotarła do wyjścia")
+
+
+def evacuating(person_id, room_id, mobility=Mobility.NORMAL):
+    return Person(id=person_id, room_id=room_id, status=PersonStatus.EVACUATING, mobility=mobility)
+
+
+def test_unaware_people_stand_still(building):
+    person = Person(id="P1", room_id="412B", status=PersonStatus.UNAWARE)
+    assert run(building, [person], 10) == [person]
+
+
+def test_person_walks_to_exit(building):
+    # droga: środek 412B -> drzwi do KOR-1 -> drzwi do K2
+    points = [room_center(building.room("412B"))]
+    points += [building.door(d).position for d in ("D-412B", "D-K2")]
+    px = sum(distance(a, b) for a, b in zip(points, points[1:], strict=False))
+    meters = px * building.floors[0].meters_per_pixel
+    expected = meters / CONFIG.simulation["people"]["speed_normal_m_s"]
+    assert abs(ticks_to_evacuate(building, evacuating("P1", "412B")) - expected) <= 1
+
+
+def test_reduced_mobility_is_slower(building):
+    normal = ticks_to_evacuate(building, evacuating("P1", "416B"))
+    reduced = ticks_to_evacuate(building, evacuating("P1", "416B", Mobility.REDUCED))
+    assert abs(reduced - 2 * normal) <= 2
+
+
+def test_door_congestion(building):
+    door = building.doors_between("412B", "KOR-1")[0]
+    crowd = [
+        evacuating(f"P{i}", "412B").model_copy(update={"position": door.position})
+        for i in range(10)
+    ]
+    after = run(building, crowd, 1)
+    assert sum(p.room_id == "412B" for p in after) == 9  # przez drzwi przeszła 1 osoba

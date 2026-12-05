@@ -21,6 +21,9 @@ simulation:
     delay_spread: 0.5       # rozrzut ±50% między osobami
     alarm_reaction_s: 60    # najpóźniejsza reakcja po pierwszym alarmie
     smoke_alert: 0.1        # tyle dymu w pokoju = natychmiastowa reakcja
+    speed_normal_m_s: 1.2   # prędkość marszu
+    speed_reduced_m_s: 0.6  # osoba o ograniczonej mobilności
+    door_flow_per_m_s: 1.3  # ile osób na sekundę na metr szerokości drzwi
 
 # ------------------------------------------------ moduł 3: agent (właściciel: A)
 agent:
