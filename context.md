@@ -11,7 +11,7 @@ System:
 2. Symuluje rozprzestrzenianie się ognia i dymu oraz ruch ludzi.
 3. Dynamicznie wyznacza trasy ewakuacji i wskazuje osoby, które nie opuściły budynku.
 4. Pokazuje animację sytuacji na tle planu (dla sędziów i dowódcy straży).
-5. Udostępnia dowódcy agenta LLM (Claude), który cyklicznie analizuje aktualny stan i odpowiada na pytania — także głosowo.
+5. Udostępnia dowódcy agenta LLM (Claude), który cyklicznie analizuje aktualny stan i przygotowuje meldunki. Komunikacja ze strażą odbywa się przez radio; ekran (animacja + panel) służy wyłącznie do prezentacji. Szczegóły ekranu i przekazywania meldunków — do decyzji zespołu (sekcja 5).
 
 Odbiorcy: dowódca akcji ratowniczej (docelowo) i sędziowie hackathonu (demo). **Zespół jest w większości nietechniczny** — tłumacz prostymi słowami, proponuj proste rozwiązania.
 
@@ -37,7 +37,7 @@ Odbiorcy: dowódca akcji ratowniczej (docelowo) i sędziowie hackathonu (demo). 
 
 ## 4. Instalacja i uruchomienie
 
-Wymagane: Git, [uv](https://docs.astral.sh/uv/) (sam pobierze Pythona 3.13), Chrome (do animacji i głosu).
+Wymagane: Git, [uv](https://docs.astral.sh/uv/) (sam pobierze Pythona 3.13), Chrome (do ekranu prezentacyjnego).
 
 ```powershell
 git clone https://github.com/OKKJ-BEST-Hackathon-2026/FF0000.git
@@ -58,8 +58,15 @@ Na etapie fundamentu `uv run fireevac` wczytuje budynek i co sekundę nadaje na 
 |---|---|---|---|
 | **A** | Koordynator + agent dla dowódcy | `contracts/*`, `bus.py`, `main.py`, `pyproject.toml`, `uv.lock`, `README.md`, `context.md`, wspólna część i sekcja `agent` w `config.yaml`, `agent/*`, `tests/test_contracts.py`, `tests/test_bus.py`, `tests/test_agent.py` | klasa `ClaudeAdvisor` w `agent/advisor.py` (interfejs `Advisor`); łączenie modułów w `main.py` |
 | **B** | Budynek | `data/demo/building.json`, obraz planu w `data/demo/`, `floorplan/*`, `tests/test_floorplan.py` | klasa `JsonBuildingLoader` w `floorplan/importer.py` (interfejs `BuildingLoader`); kompletny opis IV piętra |
-| **C** | Symulacja | `simulation/*`, sekcja `simulation` w `config.yaml`, `tests/test_simulation.py` | klasa `Engine` w `simulation/engine.py` (interfejs `SimulationEngine`) |
-| **D** | Wizualizacja, głos, pokaz | `web/*` (w tym `web/static/*`), sekcja `web` w `config.yaml`, `tests/test_web.py` (może utworzyć) | funkcja `create_app(bus) -> FastAPI` w `web/server.py` |
+| **C1** | Symulacja: ogień, dym, czujki + silnik | `simulation/hazards.py`, `simulation/detectors.py`, `simulation/engine.py`, `simulation.tick_s`, `simulation.fire`, `simulation.smoke` w `config.yaml`, część „zagrożenie” w `tests/test_simulation.py` | klasa `Engine` w `simulation/engine.py` (interfejs `SimulationEngine`) |
+| **C2** | Symulacja: drogi ewakuacji, ruch ludzi | `simulation/routing.py`, `simulation/crowd.py`, `simulation.people`, `simulation.routing` w `config.yaml`, część „ludzie i drogi” w `tests/test_simulation.py` | funkcje `compute_routes` i `move_people` (nazwy do potwierdzenia z C1), wywoływane przez `Engine` |
+| **D** | Ekran prezentacyjny — **WSTRZYMANE** | `web/*`, sekcja `web` w `config.yaml` | do decyzji zespołu (patrz niżej) |
+
+**Wstrzymane do decyzji zespołu (nie implementować):**
+- ekran (`web/`) — potrzebny wyłącznie do prezentacji; kto i kiedy go robi,
+- czat i głos — **nie budujemy rozmowy ze stroną** (ani tekstowej, ani głosowej); komunikacja ze strażą odbywa się przez radio,
+- czy i jak dowódca zadaje agentowi pytania (`Advisor.answer`, tematy `chat.*` zostają w kontraktach, ale nie są implementowane),
+- jak meldunki trafiają do straży przez radio.
 
 Nazwy klas i funkcji z ostatniej kolumny są ustalone — dzięki nim A podłączy moduł w `main.py` bez zmian w module.
 
@@ -69,7 +76,7 @@ Nazwy klas i funkcji z ostatniej kolumny są ustalone — dzięki nim A podłąc
 
 Każda osoba zaczyna rozmowę ze swoim agentem od:
 
-> Przeczytaj plik `context.md` i `docs/roles.md`. Jestem osobą **[A/B/C/D]** i odpowiadam za **[moduł]**. Nie jestem osobą techniczną — tłumacz prostymi słowami. Zanim napiszesz kod, opisz mi, co chcesz zrobić, i poczekaj na moją zgodę. Zmieniaj tylko pliki mojego modułu.
+> Przeczytaj plik `context.md` i `docs/roles.md`. Jestem osobą **[A/B/C1/C2]** i odpowiadam za **[moduł]**. Nie jestem osobą techniczną — tłumacz prostymi słowami. Zanim napiszesz kod, opisz mi, co chcesz zrobić, i poczekaj na moją zgodę. Zmieniaj tylko pliki mojego modułu.
 
 ### Rytm pracy zespołu
 
@@ -84,9 +91,9 @@ Każda osoba zaczyna rozmowę ze swoim agentem od:
 | Język | Python ≥ 3.13, zależności przez `uv` (`pyproject.toml` + `uv.lock` = identyczne wersje u wszystkich) | prostota, jeden język backendu |
 | Modele danych | Pydantic v2 | walidacja JSON z czytelnymi błędami, serializacja dla przeglądarki |
 | Komunikacja modułów | własna szyna zdarzeń w pamięci (`bus.py`), asyncio | bez dodatkowych usług; łatwa wymiana na wersję sieciową |
-| Serwer | FastAPI + uvicorn (WebSocket) | strona, strumień stanów, czat |
+| Serwer | FastAPI + uvicorn (WebSocket) | ekran prezentacyjny, strumień stanów (wstrzymane do decyzji) |
 | Frontend | zwykły HTML/JS + `<canvas>`, bez kroku budowania | brak Node/Reacta |
-| Głos | Web Speech API w przeglądarce (pl-PL) | bez serwera mowy; najlepiej w Chrome, wymaga internetu |
+| Głos | — | rozmowa ze stroną nie jest budowana; sposób przekazania meldunków przez radio do decyzji |
 | LLM | Claude przez bibliotekę `anthropic`; model w `config.yaml` → `agent.model` | serwer zewnętrzny akceptowalny (wywiad 4.1) |
 | Trasy | `networkx` (graf pomieszczeń) | gotowe algorytmy najkrótszej ścieżki |
 | Konfiguracja | `config.yaml` (`pyyaml`), sekrety w `.env` (`python-dotenv`) | |
@@ -106,9 +113,9 @@ config.yaml ──► main.py ── tworzy szynę i łączy moduły (jedyne mie
   simulation.Engine.reset() / step() co tick_s ──► SimulationSnapshot ──[simulation.tick]──► web, agent
                   │
   agent.ClaudeAdvisor.assess() co interval_s ──► Advisory ──[agent.advisory]──► web
-  web ──[chat.request]──► main ──► agent.ClaudeAdvisor.answer() ──[chat.response]──► web
+  (wstrzymane) web ──[chat.request]──► main ──► agent.ClaudeAdvisor.answer() ──[chat.response]──► web
                   │
-  web.create_app(bus) ── WebSocket ──► przeglądarka (animacja, meldunki, czat, głos)
+  (wstrzymane) web.create_app(bus) ── WebSocket ──► przeglądarka (ekran prezentacyjny: animacja, meldunki)
 ```
 
 Zasady:
@@ -153,7 +160,7 @@ Długie korytarze dzielimy na odcinki (osobne `Room` typu corridor) połączone 
 
 Statystyki (ilu ewakuowanych itp.) **nie są przechowywane** — liczy się je z listy osób.
 
-### Meldunki i czat
+### Meldunki i czat (czat wstrzymany — modele zostają, nie implementować)
 | Model | Pola |
 |---|---|
 | `SituationReport` | `people_in_building`, `people_trapped` (lista `RoomCount`), `hazardous_materials` (lista `HazardousMaterial`), `rooms_on_fire`, `fire_seats`, `blocked_exits`, `impassable_rooms`, `recommended_teams` |
@@ -179,7 +186,7 @@ Koperta: `Event(topic=..., source="nazwa-modułu", payload=...)` (+ automatyczne
 |---|---|---|
 | `EventBus` | `async publish(event)`, `subscribe(topic, handler) -> unsubscribe` | `bus.InMemoryEventBus` |
 | `BuildingLoader` | `load(path) -> Building` | `floorplan.importer.JsonBuildingLoader` (B) |
-| `SimulationEngine` | `reset(building, scenario, settings) -> SimulationSnapshot`, `step() -> SimulationSnapshot` | `simulation.engine.Engine` (C); `settings` = sekcja `simulation` z `config.yaml` |
+| `SimulationEngine` | `reset(building, scenario, settings) -> SimulationSnapshot`, `step() -> SimulationSnapshot` | `simulation.engine.Engine` (C1, wywołuje części C2); `settings` = sekcja `simulation` z `config.yaml` |
 | `Advisor` | `async assess(building, snapshot) -> Advisory`, `async answer(building, snapshot, request) -> ChatResponse` | `agent.advisor.ClaudeAdvisor` (A) |
 
 ## 9. Szyna zdarzeń (`bus.py`)
@@ -227,13 +234,13 @@ Pełny wywiad: `docs/expert-interview.md`.
 |---|---|---|
 | ✅ 1 | Fundament: kontrakty, szyna, konfiguracja, dane przykładowe, testy | A |
 | 2 | Pełny opis IV piętra w `building.json` + `JsonBuildingLoader` | B |
-| 3 | Symulacja (`Engine`) | C |
-| 4 | Animacja w przeglądarce (`create_app`) — pierwszy pokaz | D |
-| 5 | Meldunek (`situation.py`) + agent i czat tekstowy | A |
-| 6 | Głos (`voice.js`) | D |
-| 7 | Automatyczny import planu z PNG (jeśli starczy czasu) | B |
+| 3a | Symulacja: ogień, dym, czujki + silnik `Engine` | C1 |
+| 3b | Symulacja: drogi ewakuacji i ruch ludzi | C2 |
+| 4 | Meldunek (`situation.py`) + meldunki od Claude (`ClaudeAdvisor.assess`) | A |
+| 5 | Automatyczny import planu z PNG (jeśli starczy czasu) | B |
+| — | Ekran prezentacyjny, przekazywanie meldunków przez radio, ewentualne pytania dowódcy | **wstrzymane do decyzji** |
 
-Kroki 2–5 idą **równolegle** od razu po fundamencie. A łączy moduły w `main.py`, gdy są gotowe.
+Kroki 2–4 idą **równolegle** od razu po fundamencie. A łączy moduły w `main.py`, gdy są gotowe. Szczegółowe kroki każdej osoby: `docs/roles.md`.
 
 ## 14. Poza zakresem (rozszerzenia na później)
 
@@ -245,7 +252,7 @@ Architektura jest na nie przygotowana: nowy moduł podpina się do szyny (`Perso
 
 - **Import PNG** — trudny (zdjęcie pod kątem, dużo symboli); obejście: ręczny `building.json`.
 - **Wiarygodność informacji o ludziach** — patrz sekcja 12.
-- **Głos** — działa najlepiej w Chrome i wymaga internetu; na pokazie zawsze dostępny czat tekstowy.
+- **Ekran prezentacyjny wstrzymany** — to jedyne, co zobaczą sędziowie; decyzja i start prac najpóźniej w połowie czasu.
 - **Brak sieci / klucza API** — meldunek z `situation.py` musi działać bez LLM.
 - **Zmiana obrazu planu** po opisaniu budynku wymaga poprawy współrzędnych — B ustala obraz na początku i go nie zmienia.
 
