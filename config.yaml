@@ -1,0 +1,27 @@
+# Konfiguracja projektu. Każdy moduł ma swoją sekcję - zmieniaj tylko swoją.
+
+# ------------------------------------------------ wspólne (właściciel: A)
+building: data/demo/building.json
+example_snapshot: data/demo/snapshot_example.json  # używany, dopóki nie ma symulacji
+
+scenario:
+  name: "Pożar w pokoju 414A"
+  fire_origin_room_ids: ["414A"]
+  people: []              # puste = pokoje zapełnione według pojemności
+  blocked_door_ids: ["D-K3"]  # zastawione wyjście do klatki K3
+  drills_done: false      # czy były ćwiczenia ewakuacyjne (wywiad 7.1)
+  duration_s: 600
+
+# ------------------------------------------------ moduł 2: symulacja (właściciel: C)
+simulation:
+  tick_s: 1.0             # co ile sekund nadawany jest nowy stan
+
+# ------------------------------------------------ moduł 3: agent (właściciel: A)
+agent:
+  model: claude-sonnet-5-5
+  interval_s: 15          # co ile sekund nowy meldunek
+
+# ------------------------------------------------ moduł 1b: wizualizacja (właściciel: D)
+web:
+  host: 127.0.0.1
+  port: 8000

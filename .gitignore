@@ -1,0 +1,25 @@
+# Środowisko Pythona
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Narzędzia
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Sekrety - klucz API trzymamy tylko lokalnie
+.env
+
+# Edytory i system
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Logi
+*.log

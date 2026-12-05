@@ -1,0 +1,47 @@
+[project]
+name = "fireevac"
+version = "0.1.0"
+description = "Symulacja pożaru i wspomaganie ewakuacji budynku (projekt hackathonowy)"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.13"
+# Zależności zmienia tylko koordynator (osoba A) - patrz context.md.
+dependencies = [
+    "pydantic>=2.9",          # modele danych i ich walidacja
+    "fastapi>=0.115",         # serwer strony i WebSocket
+    "uvicorn[standard]>=0.32", # uruchamia serwer FastAPI
+    "anthropic>=0.40",        # klient Claude (agent)
+    "pyyaml>=6.0",            # odczyt config.yaml
+    "python-dotenv>=1.0",     # odczyt klucza API z .env
+    "networkx>=3.4",          # trasy ewakuacji na grafie pomieszczeń
+]
+
+[project.scripts]
+fireevac = "fireevac.main:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "httpx>=0.27",            # testy serwera FastAPI
+    "ruff>=0.8",              # formatowanie i kontrola stylu kodu
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/fireevac"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

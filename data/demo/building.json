@@ -1,0 +1,721 @@
+{
+  "schema_version": 1,
+  "id": "ds-iv-demo",
+  "name": "Dom studencki – IV piętro (fragment przy klatce K2)",
+  "floors": [
+    {
+      "id": "IV",
+      "name": "IV piętro",
+      "level": 4,
+      "image": null,
+      "width_px": 1120,
+      "height_px": 400,
+      "meters_per_pixel": 0.05
+    }
+  ],
+  "rooms": [
+    {
+      "id": "KUCHNIA",
+      "name": "Kuchnia",
+      "floor_id": "IV",
+      "kind": "kitchen",
+      "outline": [
+        {
+          "x": 0.0,
+          "y": 100.0
+        },
+        {
+          "x": 150.0,
+          "y": 100.0
+        },
+        {
+          "x": 150.0,
+          "y": 200.0
+        },
+        {
+          "x": 0.0,
+          "y": 200.0
+        }
+      ],
+      "capacity": 0,
+      "fuel_load": "medium",
+      "hazardous_materials": [
+        "Butla gazowa 11 kg (dane przykładowe)"
+      ],
+      "is_exit": false
+    },
+    {
+      "id": "K2",
+      "name": "Klatka schodowa K2",
+      "floor_id": "IV",
+      "kind": "stairwell",
+      "outline": [
+        {
+          "x": 150.0,
+          "y": 60.0
+        },
+        {
+          "x": 300.0,
+          "y": 60.0
+        },
+        {
+          "x": 300.0,
+          "y": 200.0
+        },
+        {
+          "x": 150.0,
+          "y": 200.0
+        }
+      ],
+      "capacity": 0,
+      "fuel_load": "low",
+      "hazardous_materials": [],
+      "is_exit": true
+    },
+    {
+      "id": "414A",
+      "name": "Pokój 414A",
+      "floor_id": "IV",
+      "kind": "room",
+      "outline": [
+        {
+          "x": 300.0,
+          "y": 100.0
+        },
+        {
+          "x": 420.0,
+          "y": 100.0
+        },
+        {
+          "x": 420.0,
+          "y": 200.0
+        },
+        {
+          "x": 300.0,
+          "y": 200.0
+        }
+      ],
+      "capacity": 2,
+      "fuel_load": "high",
+      "hazardous_materials": [],
+      "is_exit": false
+    },
+    {
+      "id": "414B",
+      "name": "Pokój 414B",
+      "floor_id": "IV",
+      "kind": "room",
+      "outline": [
+        {
+          "x": 420.0,
+          "y": 100.0
+        },
+        {
+          "x": 540.0,
+          "y": 100.0
+        },
+        {
+          "x": 540.0,
+          "y": 200.0
+        },
+        {
+          "x": 420.0,
+          "y": 200.0
+        }
+      ],
+      "capacity": 2,
+      "fuel_load": "high",
+      "hazardous_materials": [],
+      "is_exit": false
+    },
+    {
+      "id": "416A",
+      "name": "Pokój 416A",
+      "floor_id": "IV",
+      "kind": "room",
+      "outline": [
+        {
+          "x": 540.0,
+          "y": 100.0
+        },
+        {
+          "x": 660.0,
+          "y": 100.0
+        },
+        {
+          "x": 660.0,
+          "y": 200.0
+        },
+        {
+          "x": 540.0,
+          "y": 200.0
+        }
+      ],
+      "capacity": 2,
+      "fuel_load": "high",
+      "hazardous_materials": [],
+      "is_exit": false
+    },
+    {
+      "id": "416B",
+      "name": "Pokój 416B",
+      "floor_id": "IV",
+      "kind": "room",
+      "outline": [
+        {
+          "x": 660.0,
+          "y": 100.0
+        },
+        {
+          "x": 780.0,
+          "y": 100.0
+        },
+        {
+          "x": 780.0,
+          "y": 200.0
+        },
+        {
+          "x": 660.0,
+          "y": 200.0
+        }
+      ],
+      "capacity": 2,
+      "fuel_load": "high",
+      "hazardous_materials": [],
+      "is_exit": false
+    },
+    {
+      "id": "412A",
+      "name": "Pokój 412A",
+      "floor_id": "IV",
+      "kind": "room",
+      "outline": [
+        {
+          "x": 0.0,
+          "y": 260.0
+        },
+        {
+          "x": 150.0,
+          "y": 260.0
+        },
+        {
+          "x": 150.0,
+          "y": 360.0
+        },
+        {
+          "x": 0.0,
+          "y": 360.0
+        }
+      ],
+      "capacity": 3,
+      "fuel_load": "high",
+      "hazardous_materials": [],
+      "is_exit": false
+    },
+    {
+      "id": "412B",
+      "name": "Pokój 412B",
+      "floor_id": "IV",
+      "kind": "room",
+      "outline": [
+        {
+          "x": 150.0,
+          "y": 260.0
+        },
+        {
+          "x": 300.0,
+          "y": 260.0
+        },
+        {
+          "x": 300.0,
+          "y": 360.0
+        },
+        {
+          "x": 150.0,
+          "y": 360.0
+        }
+      ],
+      "capacity": 1,
+      "fuel_load": "high",
+      "hazardous_materials": [],
+      "is_exit": false
+    },
+    {
+      "id": "413A",
+      "name": "Pokój 413A",
+      "floor_id": "IV",
+      "kind": "room",
+      "outline": [
+        {
+          "x": 300.0,
+          "y": 260.0
+        },
+        {
+          "x": 420.0,
+          "y": 260.0
+        },
+        {
+          "x": 420.0,
+          "y": 360.0
+        },
+        {
+          "x": 300.0,
+          "y": 360.0
+        }
+      ],
+      "capacity": 2,
+      "fuel_load": "high",
+      "hazardous_materials": [],
+      "is_exit": false
+    },
+    {
+      "id": "413B",
+      "name": "Pokój 413B",
+      "floor_id": "IV",
+      "kind": "room",
+      "outline": [
+        {
+          "x": 420.0,
+          "y": 260.0
+        },
+        {
+          "x": 540.0,
+          "y": 260.0
+        },
+        {
+          "x": 540.0,
+          "y": 360.0
+        },
+        {
+          "x": 420.0,
+          "y": 360.0
+        }
+      ],
+      "capacity": 2,
+      "fuel_load": "high",
+      "hazardous_materials": [],
+      "is_exit": false
+    },
+    {
+      "id": "415A",
+      "name": "Pokój 415A",
+      "floor_id": "IV",
+      "kind": "room",
+      "outline": [
+        {
+          "x": 540.0,
+          "y": 260.0
+        },
+        {
+          "x": 660.0,
+          "y": 260.0
+        },
+        {
+          "x": 660.0,
+          "y": 360.0
+        },
+        {
+          "x": 540.0,
+          "y": 360.0
+        }
+      ],
+      "capacity": 2,
+      "fuel_load": "high",
+      "hazardous_materials": [],
+      "is_exit": false
+    },
+    {
+      "id": "415B",
+      "name": "Pokój 415B",
+      "floor_id": "IV",
+      "kind": "room",
+      "outline": [
+        {
+          "x": 660.0,
+          "y": 260.0
+        },
+        {
+          "x": 780.0,
+          "y": 260.0
+        },
+        {
+          "x": 780.0,
+          "y": 360.0
+        },
+        {
+          "x": 660.0,
+          "y": 360.0
+        }
+      ],
+      "capacity": 2,
+      "fuel_load": "high",
+      "hazardous_materials": [],
+      "is_exit": false
+    },
+    {
+      "id": "KOR-1",
+      "name": "Korytarz – odcinek przy K2",
+      "floor_id": "IV",
+      "kind": "corridor",
+      "outline": [
+        {
+          "x": 0.0,
+          "y": 200.0
+        },
+        {
+          "x": 300.0,
+          "y": 200.0
+        },
+        {
+          "x": 300.0,
+          "y": 260.0
+        },
+        {
+          "x": 0.0,
+          "y": 260.0
+        }
+      ],
+      "capacity": 0,
+      "fuel_load": "low",
+      "hazardous_materials": [],
+      "is_exit": false
+    },
+    {
+      "id": "KOR-2",
+      "name": "Korytarz – odcinek środkowy",
+      "floor_id": "IV",
+      "kind": "corridor",
+      "outline": [
+        {
+          "x": 300.0,
+          "y": 200.0
+        },
+        {
+          "x": 650.0,
+          "y": 200.0
+        },
+        {
+          "x": 650.0,
+          "y": 260.0
+        },
+        {
+          "x": 300.0,
+          "y": 260.0
+        }
+      ],
+      "capacity": 0,
+      "fuel_load": "low",
+      "hazardous_materials": [],
+      "is_exit": false
+    },
+    {
+      "id": "KOR-3",
+      "name": "Korytarz – odcinek w stronę K3",
+      "floor_id": "IV",
+      "kind": "corridor",
+      "outline": [
+        {
+          "x": 650.0,
+          "y": 200.0
+        },
+        {
+          "x": 1000.0,
+          "y": 200.0
+        },
+        {
+          "x": 1000.0,
+          "y": 260.0
+        },
+        {
+          "x": 650.0,
+          "y": 260.0
+        }
+      ],
+      "capacity": 0,
+      "fuel_load": "low",
+      "hazardous_materials": [],
+      "is_exit": false
+    },
+    {
+      "id": "K3",
+      "name": "Klatka schodowa K3 (uproszczona)",
+      "floor_id": "IV",
+      "kind": "stairwell",
+      "outline": [
+        {
+          "x": 1000.0,
+          "y": 160.0
+        },
+        {
+          "x": 1120.0,
+          "y": 160.0
+        },
+        {
+          "x": 1120.0,
+          "y": 300.0
+        },
+        {
+          "x": 1000.0,
+          "y": 300.0
+        }
+      ],
+      "capacity": 0,
+      "fuel_load": "low",
+      "hazardous_materials": [],
+      "is_exit": true
+    }
+  ],
+  "doors": [
+    {
+      "id": "D-KUCHNIA",
+      "room_ids": [
+        "KUCHNIA",
+        "KOR-1"
+      ],
+      "position": {
+        "x": 75.0,
+        "y": 200.0
+      },
+      "kind": "door",
+      "width_m": 0.9
+    },
+    {
+      "id": "D-K2",
+      "room_ids": [
+        "K2",
+        "KOR-1"
+      ],
+      "position": {
+        "x": 225.0,
+        "y": 200.0
+      },
+      "kind": "fire_door",
+      "width_m": 1.2
+    },
+    {
+      "id": "D-414A",
+      "room_ids": [
+        "414A",
+        "KOR-2"
+      ],
+      "position": {
+        "x": 360.0,
+        "y": 200.0
+      },
+      "kind": "door",
+      "width_m": 0.9
+    },
+    {
+      "id": "D-414B",
+      "room_ids": [
+        "414B",
+        "KOR-2"
+      ],
+      "position": {
+        "x": 480.0,
+        "y": 200.0
+      },
+      "kind": "door",
+      "width_m": 0.9
+    },
+    {
+      "id": "D-416A",
+      "room_ids": [
+        "416A",
+        "KOR-2"
+      ],
+      "position": {
+        "x": 600.0,
+        "y": 200.0
+      },
+      "kind": "door",
+      "width_m": 0.9
+    },
+    {
+      "id": "D-416B",
+      "room_ids": [
+        "416B",
+        "KOR-3"
+      ],
+      "position": {
+        "x": 720.0,
+        "y": 200.0
+      },
+      "kind": "door",
+      "width_m": 0.9
+    },
+    {
+      "id": "D-412A",
+      "room_ids": [
+        "412A",
+        "KOR-1"
+      ],
+      "position": {
+        "x": 75.0,
+        "y": 260.0
+      },
+      "kind": "door",
+      "width_m": 0.9
+    },
+    {
+      "id": "D-412B",
+      "room_ids": [
+        "412B",
+        "KOR-1"
+      ],
+      "position": {
+        "x": 225.0,
+        "y": 260.0
+      },
+      "kind": "door",
+      "width_m": 0.9
+    },
+    {
+      "id": "D-413A",
+      "room_ids": [
+        "413A",
+        "KOR-2"
+      ],
+      "position": {
+        "x": 360.0,
+        "y": 260.0
+      },
+      "kind": "door",
+      "width_m": 0.9
+    },
+    {
+      "id": "D-413B",
+      "room_ids": [
+        "413B",
+        "KOR-2"
+      ],
+      "position": {
+        "x": 480.0,
+        "y": 260.0
+      },
+      "kind": "door",
+      "width_m": 0.9
+    },
+    {
+      "id": "D-415A",
+      "room_ids": [
+        "415A",
+        "KOR-2"
+      ],
+      "position": {
+        "x": 600.0,
+        "y": 260.0
+      },
+      "kind": "door",
+      "width_m": 0.9
+    },
+    {
+      "id": "D-415B",
+      "room_ids": [
+        "415B",
+        "KOR-3"
+      ],
+      "position": {
+        "x": 720.0,
+        "y": 260.0
+      },
+      "kind": "door",
+      "width_m": 0.9
+    },
+    {
+      "id": "P-KOR-1-2",
+      "room_ids": [
+        "KOR-1",
+        "KOR-2"
+      ],
+      "position": {
+        "x": 300.0,
+        "y": 230.0
+      },
+      "kind": "opening",
+      "width_m": 3.0
+    },
+    {
+      "id": "P-KOR-2-3",
+      "room_ids": [
+        "KOR-2",
+        "KOR-3"
+      ],
+      "position": {
+        "x": 650.0,
+        "y": 230.0
+      },
+      "kind": "opening",
+      "width_m": 3.0
+    },
+    {
+      "id": "D-K3",
+      "room_ids": [
+        "KOR-3",
+        "K3"
+      ],
+      "position": {
+        "x": 1000.0,
+        "y": 230.0
+      },
+      "kind": "fire_door",
+      "width_m": 1.2
+    }
+  ],
+  "detectors": [
+    {
+      "id": "CZ-KOR-1",
+      "room_id": "KOR-1",
+      "kind": "smoke",
+      "position": {
+        "x": 150.0,
+        "y": 230.0
+      }
+    },
+    {
+      "id": "CZ-KOR-2",
+      "room_id": "KOR-2",
+      "kind": "smoke",
+      "position": {
+        "x": 475.0,
+        "y": 230.0
+      }
+    },
+    {
+      "id": "CZ-KOR-3",
+      "room_id": "KOR-3",
+      "kind": "smoke",
+      "position": {
+        "x": 825.0,
+        "y": 230.0
+      }
+    },
+    {
+      "id": "CZ-414A",
+      "room_id": "414A",
+      "kind": "smoke",
+      "position": {
+        "x": 360.0,
+        "y": 150.0
+      }
+    },
+    {
+      "id": "CZ-KUCHNIA",
+      "room_id": "KUCHNIA",
+      "kind": "heat",
+      "position": {
+        "x": 75.0,
+        "y": 150.0
+      }
+    },
+    {
+      "id": "ROP-K2",
+      "room_id": "KOR-1",
+      "kind": "manual_call_point",
+      "position": {
+        "x": 260.0,
+        "y": 205.0
+      }
+    }
+  ]
+}

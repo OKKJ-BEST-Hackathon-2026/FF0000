@@ -1,0 +1,486 @@
+{
+  "schema_version": 1,
+  "building_id": "ds-iv-demo",
+  "tick": 120,
+  "time_s": 120.0,
+  "status": "running",
+  "rooms": [
+    {
+      "room_id": "KUCHNIA",
+      "fire": 0.0,
+      "smoke": 0.0,
+      "temperature_c": 20.0,
+      "passable": true
+    },
+    {
+      "room_id": "K2",
+      "fire": 0.0,
+      "smoke": 0.0,
+      "temperature_c": 20.0,
+      "passable": true
+    },
+    {
+      "room_id": "414A",
+      "fire": 0.8,
+      "smoke": 1.0,
+      "temperature_c": 450.0,
+      "passable": false
+    },
+    {
+      "room_id": "414B",
+      "fire": 0.0,
+      "smoke": 0.3,
+      "temperature_c": 30.0,
+      "passable": true
+    },
+    {
+      "room_id": "416A",
+      "fire": 0.0,
+      "smoke": 0.2,
+      "temperature_c": 26.0,
+      "passable": true
+    },
+    {
+      "room_id": "416B",
+      "fire": 0.0,
+      "smoke": 0.0,
+      "temperature_c": 20.0,
+      "passable": true
+    },
+    {
+      "room_id": "412A",
+      "fire": 0.0,
+      "smoke": 0.0,
+      "temperature_c": 20.0,
+      "passable": true
+    },
+    {
+      "room_id": "412B",
+      "fire": 0.0,
+      "smoke": 0.0,
+      "temperature_c": 20.0,
+      "passable": true
+    },
+    {
+      "room_id": "413A",
+      "fire": 0.0,
+      "smoke": 0.25,
+      "temperature_c": 28.0,
+      "passable": true
+    },
+    {
+      "room_id": "413B",
+      "fire": 0.0,
+      "smoke": 0.15,
+      "temperature_c": 24.0,
+      "passable": true
+    },
+    {
+      "room_id": "415A",
+      "fire": 0.0,
+      "smoke": 0.1,
+      "temperature_c": 22.0,
+      "passable": true
+    },
+    {
+      "room_id": "415B",
+      "fire": 0.0,
+      "smoke": 0.0,
+      "temperature_c": 20.0,
+      "passable": true
+    },
+    {
+      "room_id": "KOR-1",
+      "fire": 0.0,
+      "smoke": 0.3,
+      "temperature_c": 32.0,
+      "passable": true
+    },
+    {
+      "room_id": "KOR-2",
+      "fire": 0.0,
+      "smoke": 0.6,
+      "temperature_c": 65.0,
+      "passable": false
+    },
+    {
+      "room_id": "KOR-3",
+      "fire": 0.0,
+      "smoke": 0.25,
+      "temperature_c": 30.0,
+      "passable": true
+    },
+    {
+      "room_id": "K3",
+      "fire": 0.0,
+      "smoke": 0.0,
+      "temperature_c": 20.0,
+      "passable": true
+    }
+  ],
+  "doors": [
+    {
+      "door_id": "D-KUCHNIA",
+      "is_open": false,
+      "is_blocked": false
+    },
+    {
+      "door_id": "D-K2",
+      "is_open": true,
+      "is_blocked": false
+    },
+    {
+      "door_id": "D-414A",
+      "is_open": true,
+      "is_blocked": false
+    },
+    {
+      "door_id": "D-414B",
+      "is_open": false,
+      "is_blocked": false
+    },
+    {
+      "door_id": "D-416A",
+      "is_open": false,
+      "is_blocked": false
+    },
+    {
+      "door_id": "D-416B",
+      "is_open": false,
+      "is_blocked": false
+    },
+    {
+      "door_id": "D-412A",
+      "is_open": false,
+      "is_blocked": false
+    },
+    {
+      "door_id": "D-412B",
+      "is_open": false,
+      "is_blocked": false
+    },
+    {
+      "door_id": "D-413A",
+      "is_open": false,
+      "is_blocked": false
+    },
+    {
+      "door_id": "D-413B",
+      "is_open": false,
+      "is_blocked": false
+    },
+    {
+      "door_id": "D-415A",
+      "is_open": false,
+      "is_blocked": false
+    },
+    {
+      "door_id": "D-415B",
+      "is_open": false,
+      "is_blocked": false
+    },
+    {
+      "door_id": "P-KOR-1-2",
+      "is_open": true,
+      "is_blocked": false
+    },
+    {
+      "door_id": "P-KOR-2-3",
+      "is_open": true,
+      "is_blocked": false
+    },
+    {
+      "door_id": "D-K3",
+      "is_open": false,
+      "is_blocked": true
+    }
+  ],
+  "detectors": [
+    {
+      "detector_id": "CZ-KOR-1",
+      "triggered": true,
+      "triggered_at_s": 105.0
+    },
+    {
+      "detector_id": "CZ-KOR-2",
+      "triggered": true,
+      "triggered_at_s": 70.0
+    },
+    {
+      "detector_id": "CZ-KOR-3",
+      "triggered": true,
+      "triggered_at_s": 112.0
+    },
+    {
+      "detector_id": "CZ-414A",
+      "triggered": true,
+      "triggered_at_s": 35.0
+    },
+    {
+      "detector_id": "CZ-KUCHNIA",
+      "triggered": false,
+      "triggered_at_s": null
+    },
+    {
+      "detector_id": "ROP-K2",
+      "triggered": true,
+      "triggered_at_s": 90.0
+    }
+  ],
+  "people": [
+    {
+      "id": "P01",
+      "room_id": null,
+      "position": null,
+      "status": "evacuated",
+      "mobility": "normal",
+      "source": "simulation",
+      "confidence": 1.0
+    },
+    {
+      "id": "P02",
+      "room_id": null,
+      "position": null,
+      "status": "evacuated",
+      "mobility": "normal",
+      "source": "simulation",
+      "confidence": 1.0
+    },
+    {
+      "id": "P03",
+      "room_id": null,
+      "position": null,
+      "status": "evacuated",
+      "mobility": "normal",
+      "source": "simulation",
+      "confidence": 1.0
+    },
+    {
+      "id": "P04",
+      "room_id": "KOR-1",
+      "position": {
+        "x": 200.0,
+        "y": 230.0
+      },
+      "status": "evacuating",
+      "mobility": "normal",
+      "source": "simulation",
+      "confidence": 1.0
+    },
+    {
+      "id": "P05",
+      "room_id": "414A",
+      "position": {
+        "x": 330.0,
+        "y": 120.0
+      },
+      "status": "incapacitated",
+      "mobility": "normal",
+      "source": "simulation",
+      "confidence": 1.0
+    },
+    {
+      "id": "P06",
+      "room_id": "416A",
+      "position": {
+        "x": 570.0,
+        "y": 130.0
+      },
+      "status": "unaware",
+      "mobility": "normal",
+      "source": "simulation",
+      "confidence": 1.0
+    },
+    {
+      "id": "P07",
+      "room_id": "416A",
+      "position": {
+        "x": 630.0,
+        "y": 160.0
+      },
+      "status": "unaware",
+      "mobility": "normal",
+      "source": "simulation",
+      "confidence": 1.0
+    },
+    {
+      "id": "P08",
+      "room_id": "416B",
+      "position": {
+        "x": 740.0,
+        "y": 150.0
+      },
+      "status": "trapped",
+      "mobility": "reduced",
+      "source": "simulation",
+      "confidence": 1.0
+    },
+    {
+      "id": "P09",
+      "room_id": "413B",
+      "position": {
+        "x": 480.0,
+        "y": 275.0
+      },
+      "status": "evacuating",
+      "mobility": "normal",
+      "source": "simulation",
+      "confidence": 1.0
+    },
+    {
+      "id": "P10",
+      "room_id": "415B",
+      "position": {
+        "x": 700.0,
+        "y": 320.0
+      },
+      "status": "unaware",
+      "mobility": "normal",
+      "source": "simulation",
+      "confidence": 1.0
+    }
+  ],
+  "routes": [
+    {
+      "from_room_id": "KUCHNIA",
+      "path": [
+        "KUCHNIA",
+        "KOR-1",
+        "K2"
+      ],
+      "exit_room_id": "K2",
+      "length_m": 13.5,
+      "safe": true
+    },
+    {
+      "from_room_id": "412A",
+      "path": [
+        "412A",
+        "KOR-1",
+        "K2"
+      ],
+      "exit_room_id": "K2",
+      "length_m": 14.1,
+      "safe": true
+    },
+    {
+      "from_room_id": "412B",
+      "path": [
+        "412B",
+        "KOR-1",
+        "K2"
+      ],
+      "exit_room_id": "K2",
+      "length_m": 9.0,
+      "safe": true
+    },
+    {
+      "from_room_id": "KOR-1",
+      "path": [
+        "KOR-1",
+        "K2"
+      ],
+      "exit_room_id": "K2",
+      "length_m": 7.5,
+      "safe": true
+    },
+    {
+      "from_room_id": "414A",
+      "path": [
+        "414A",
+        "KOR-2",
+        "KOR-1",
+        "K2"
+      ],
+      "exit_room_id": "K2",
+      "length_m": 13.4,
+      "safe": false
+    },
+    {
+      "from_room_id": "414B",
+      "path": [
+        "414B",
+        "KOR-2",
+        "KOR-1",
+        "K2"
+      ],
+      "exit_room_id": "K2",
+      "length_m": 19.2,
+      "safe": false
+    },
+    {
+      "from_room_id": "413A",
+      "path": [
+        "413A",
+        "KOR-2",
+        "KOR-1",
+        "K2"
+      ],
+      "exit_room_id": "K2",
+      "length_m": 13.4,
+      "safe": false
+    },
+    {
+      "from_room_id": "413B",
+      "path": [
+        "413B",
+        "KOR-2",
+        "KOR-1",
+        "K2"
+      ],
+      "exit_room_id": "K2",
+      "length_m": 19.2,
+      "safe": false
+    },
+    {
+      "from_room_id": "416A",
+      "path": [
+        "416A",
+        "KOR-2",
+        "KOR-1",
+        "K2"
+      ],
+      "exit_room_id": "K2",
+      "length_m": 25.1,
+      "safe": false
+    },
+    {
+      "from_room_id": "415A",
+      "path": [
+        "415A",
+        "KOR-2",
+        "KOR-1",
+        "K2"
+      ],
+      "exit_room_id": "K2",
+      "length_m": 25.1,
+      "safe": false
+    },
+    {
+      "from_room_id": "416B",
+      "path": [
+        "416B",
+        "KOR-3",
+        "KOR-2",
+        "KOR-1",
+        "K2"
+      ],
+      "exit_room_id": "K2",
+      "length_m": 31.3,
+      "safe": false
+    },
+    {
+      "from_room_id": "415B",
+      "path": [
+        "415B",
+        "KOR-3",
+        "KOR-2",
+        "KOR-1",
+        "K2"
+      ],
+      "exit_room_id": "K2",
+      "length_m": 31.3,
+      "safe": false
+    }
+  ]
+}
