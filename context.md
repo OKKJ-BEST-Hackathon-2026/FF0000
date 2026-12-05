@@ -1,229 +1,259 @@
 # Kontekst projektu dla agentów
 
-Ten plik opisuje wszystko, co agent (lub nowa osoba w zespole) musi wiedzieć, zanim zacznie pracę nad repozytorium. Przeczytaj go w całości przed pierwszą zmianą.
+Ten plik opisuje wszystko, co agent AI (lub nowa osoba w zespole) musi wiedzieć przed pracą nad repozytorium. **Przeczytaj go w całości przed pierwszą zmianą.**
 
 ## 1. Cel
 
-Projekt hackathonowy **OKKJ-BEST-Hackathon-2026 / FF0000**: inteligentny system wspomagania ewakuacji podczas pożaru w budynku.
+Projekt hackathonowy **OKKJ-BEST-Hackathon-2026 / FF0000**: inteligentny system wspomagania ewakuacji podczas pożaru w budynku (dom studencki / hotel).
 
 System:
-1. Wczytuje plan piętra (PNG) i zamienia go na model budynku (pomieszczenia, drzwi, klatki schodowe, wyjścia, pojemność pokoi).
+1. Wczytuje plan piętra i zamienia go na model budynku (pomieszczenia, drzwi, klatki schodowe, wyjścia, pojemność pokoi, czujki).
 2. Symuluje rozprzestrzenianie się ognia i dymu oraz ruch ludzi.
-3. Dynamicznie wyznacza bezpieczne trasy ewakuacji i wskazuje osoby, które nie opuściły budynku.
-4. Pokazuje animację sytuacji na tle planu budynku (dla sędziów i dla dowódcy straży).
+3. Dynamicznie wyznacza trasy ewakuacji i wskazuje osoby, które nie opuściły budynku.
+4. Pokazuje animację sytuacji na tle planu (dla sędziów i dowódcy straży).
 5. Udostępnia dowódcy agenta LLM (Claude), który cyklicznie analizuje aktualny stan i odpowiada na pytania — także głosowo.
 
-Odbiorcy: dowódca akcji ratowniczej (użytkownik docelowy) oraz sędziowie hackathonu (pokaz demo). Zespół jest w większości nietechniczny — rozwiązania mają być proste, czytelne i łatwe do wytłumaczenia.
+Odbiorcy: dowódca akcji ratowniczej (docelowo) i sędziowie hackathonu (demo). **Zespół jest w większości nietechniczny** — tłumacz prostymi słowami, proponuj proste rozwiązania.
 
-## 2. Status i sposób pracy
+> Symulacja to uproszczony model. Nie jest zweryfikowana do użycia w realnym zagrożeniu i tak należy ją przedstawiać.
 
-- **Stan obecny:** istnieje tylko szkielet — wszystkie pliki źródłowe są **puste**. Jedyne pliki z treścią: `LICENSE` (MIT), `docs/expert-interview.md`, ten plik.
-- Projekt implementujemy **etapami, wspólnie z zespołem**.
-- **Zasady obowiązujące każdego agenta:**
-  1. **Zanim napiszesz jakikolwiek kod, opisz co i jak chcesz zrobić i poczekaj na akceptację.** Krótka odpowiedź typu „wspólne kontrakty” to wybór tematu, nie zgoda na implementację.
-  2. **Minimalizm i brak redundancji.** Każda definicja istnieje w jednym miejscu. Nie dodawaj plików, warstw abstrakcji ani funkcji „na zapas”. Zespół świadomie uprościł strukturę z ~117 do ~40 plików.
-  3. **Nie implementuj rozszerzeń** (sekcja 10), dopóki zespół o to nie poprosi.
-  4. **Pracuj tylko w plikach swojego modułu** (sekcja 5). Zmiana w `contracts/` wpływa na wszystkich — wymaga uzgodnienia z zespołem.
-  5. Nie twórz commitów ani nie wypychaj zmian bez prośby.
-  6. Klucz Anthropic API trzyma tylko lokalny plik `.env` (nie jest w repo). Nigdy nie wpisuj kluczy do kodu ani dokumentacji.
-  7. Komunikacja z zespołem i dokumentacja: **po polsku**. Identyfikatory w kodzie: po angielsku.
+## 2. Status
 
-## 3. Technologie
+- **Fundament jest gotowy** (wspólne kontrakty, szyna zdarzeń, konfiguracja, przykładowe dane, testy — 23 testy przechodzą).
+- **Moduły (floorplan, simulation, agent, web) są puste** — każdy realizuje jego właściciel (sekcja 5).
+- Do zrobienia przez koordynatora: `README.md` (na razie pusty).
 
-**Uzgodnione:**
-| Obszar | Wybór |
-|---|---|
-| Backend | Python (≥ 3.13), zarządzanie zależnościami: `uv` (`pyproject.toml`, `uv.lock`) |
-| Komunikacja modułów | szyna zdarzeń publish/subscribe **w pamięci procesu**, bez dodatkowych usług (brak brokera, bazy, Dockera) |
-| Wizualizacja | strona w przeglądarce: animacja na `<canvas>` na tle planu; zwykły HTML/JS bez kroku budowania (bez Node/Reacta) |
-| Głos | Web Speech API w przeglądarce (mowa→tekst i tekst→mowa, język polski; najlepiej działa w Chrome, wymaga internetu) |
-| LLM | Claude przez Anthropic API (serwer zewnętrzny jest akceptowalny — potwierdził ekspert) |
+## 3. Zasady dla każdego agenta
 
-**Zaproponowane, jeszcze niezatwierdzone** (zapytaj przed użyciem):
-- Pydantic v2 do modeli danych (walidacja `building.json`, serializacja do JSON).
-- FastAPI + WebSocket jako serwer strony i strumienia snapshotów.
-- Czy szyna i pętla symulacji są asynchroniczne (`asyncio`) — do decyzji przy implementacji `bus.py`.
-- Biblioteki do przetwarzania obrazu (np. OpenCV) i OCR — do decyzji przy imporcie PNG.
+1. **Zanim napiszesz kod, opisz, co i jak chcesz zrobić, i poczekaj na zgodę** swojej osoby. Pracuj małymi krokami: opis → zgoda → kod → test → pokazanie wyniku.
+2. **Pracuj tylko w plikach swojego modułu** (sekcja 5). Nie „poprawiaj przy okazji” cudzych plików.
+3. **Nie zmieniaj fundamentu**: `src/fireevac/contracts/*`, `bus.py`, `main.py`, `pyproject.toml`, `uv.lock`, wspólna część `config.yaml`. Potrzebujesz nowego pola, tematu zdarzenia albo biblioteki → powiedz swojej osobie, ona zgłasza to koordynatorowi (A).
+4. **Minimalizm, brak redundancji.** Każda definicja istnieje w jednym miejscu. Nie twórz własnych kopii modeli danych — importuj je z `fireevac.contracts`. Nie dodawaj plików, warstw ani funkcji „na zapas”; nowy plik tylko po zgodzie.
+5. **Nie implementuj rozszerzeń** (sekcja 12) bez prośby zespołu.
+6. **Testy:** po każdej zmianie uruchom `uv run pytest`. Wszystkie testy (także cudze) muszą przechodzić. Uruchamiaj polecenia pojedynczo i krótko — nie łącz wielu kroków w jedno polecenie.
+7. **Git:** nie twórz commitów i nie wypychaj zmian bez prośby. Przed pracą pobierz zmiany innych (`git pull`). Zapisuj tylko pliki swojego modułu.
+8. **Sekrety:** klucz Anthropic API tylko w lokalnym `.env` (nie jest w repo). Nigdy nie wpisuj kluczy do kodu ani dokumentacji.
+9. Komunikacja i dokumentacja **po polsku**, identyfikatory w kodzie **po angielsku**.
 
-## 4. Architektura
+## 4. Instalacja i uruchomienie
+
+Wymagane: Git, [uv](https://docs.astral.sh/uv/) (sam pobierze Pythona 3.13), Chrome (do animacji i głosu).
+
+```powershell
+git clone https://github.com/OKKJ-BEST-Hackathon-2026/FF0000.git
+cd FF0000
+uv sync                      # przy błędzie certyfikatu: uv sync --system-certs
+copy .env.example .env       # i wpisz ANTHROPIC_API_KEY (potrzebny tylko agentowi)
+uv run pytest                # oczekiwany wynik: wszystkie testy "passed"
+uv run fireevac              # uruchomienie (Ctrl+C kończy); --ticks 2 = krótka próba
+```
+
+Jeśli `uv` zgłasza `invalid peer certificate`, dodawaj `--system-certs` do poleceń `uv` (np. `uv run --system-certs pytest`).
+
+Na etapie fundamentu `uv run fireevac` wczytuje budynek i co sekundę nadaje na szynę przykładowy stan pożaru, a w konsoli widać przepływ zdarzeń.
+
+## 5. Podział ról
+
+| Osoba | Rola | Pliki (tylko te zmienia) | Co ma udostępnić |
+|---|---|---|---|
+| **A** | Koordynator + agent dla dowódcy | `contracts/*`, `bus.py`, `main.py`, `pyproject.toml`, `uv.lock`, `README.md`, `context.md`, wspólna część i sekcja `agent` w `config.yaml`, `agent/*`, `tests/test_contracts.py`, `tests/test_bus.py`, `tests/test_agent.py` | klasa `ClaudeAdvisor` w `agent/advisor.py` (interfejs `Advisor`); łączenie modułów w `main.py` |
+| **B** | Budynek | `data/demo/building.json`, obraz planu w `data/demo/`, `floorplan/*`, `tests/test_floorplan.py` | klasa `JsonBuildingLoader` w `floorplan/importer.py` (interfejs `BuildingLoader`); kompletny opis IV piętra |
+| **C** | Symulacja | `simulation/*`, sekcja `simulation` w `config.yaml`, `tests/test_simulation.py` | klasa `Engine` w `simulation/engine.py` (interfejs `SimulationEngine`) |
+| **D** | Wizualizacja, głos, pokaz | `web/*` (w tym `web/static/*`), sekcja `web` w `config.yaml`, `tests/test_web.py` (może utworzyć) | funkcja `create_app(bus) -> FastAPI` w `web/server.py` |
+
+Nazwy klas i funkcji z ostatniej kolumny są ustalone — dzięki nim A podłączy moduł w `main.py` bez zmian w module.
+
+### Tekst startowy dla agenta
+
+Każda osoba zaczyna rozmowę ze swoim agentem od:
+
+> Przeczytaj plik `context.md`. Jestem osobą **[A/B/C/D]** i odpowiadam za **[moduł]**. Nie jestem osobą techniczną — tłumacz prostymi słowami. Zanim napiszesz kod, opisz mi, co chcesz zrobić, i poczekaj na moją zgodę. Zmieniaj tylko pliki mojego modułu.
+
+### Rytm pracy zespołu
+
+- Przed pracą: `git pull`. Po każdym działającym kroku: zapis i wysłanie zmian (tylko własne pliki).
+- Co 1–2 godziny 5-minutowe spotkanie: co działa, co blokuje, czego potrzebujesz od innych.
+- Łączenie modułów robi A, możliwie wcześnie (budynek + symulacja + animacja jako pierwszy pokaz).
+
+## 6. Technologie (uzgodnione)
+
+| Obszar | Wybór | Dlaczego |
+|---|---|---|
+| Język | Python ≥ 3.13, zależności przez `uv` (`pyproject.toml` + `uv.lock` = identyczne wersje u wszystkich) | prostota, jeden język backendu |
+| Modele danych | Pydantic v2 | walidacja JSON z czytelnymi błędami, serializacja dla przeglądarki |
+| Komunikacja modułów | własna szyna zdarzeń w pamięci (`bus.py`), asyncio | bez dodatkowych usług; łatwa wymiana na wersję sieciową |
+| Serwer | FastAPI + uvicorn (WebSocket) | strona, strumień stanów, czat |
+| Frontend | zwykły HTML/JS + `<canvas>`, bez kroku budowania | brak Node/Reacta |
+| Głos | Web Speech API w przeglądarce (pl-PL) | bez serwera mowy; najlepiej w Chrome, wymaga internetu |
+| LLM | Claude przez bibliotekę `anthropic`; model w `config.yaml` → `agent.model` | serwer zewnętrzny akceptowalny (wywiad 4.1) |
+| Trasy | `networkx` (graf pomieszczeń) | gotowe algorytmy najkrótszej ścieżki |
+| Konfiguracja | `config.yaml` (`pyyaml`), sekrety w `.env` (`python-dotenv`) | |
+| Testy i styl | `pytest`, `pytest-asyncio`, `httpx`, `ruff` | |
+
+**Logika modułów jest synchroniczna** (zwykłe funkcje: krok symulacji, meldunek, wczytanie budynku). **Asynchroniczne są tylko**: szyna, serwer i wywołania Claude — dzięki temu wolna odpowiedź LLM nie zatrzymuje symulacji ani animacji.
+
+Biblioteki do odczytu PNG (OpenCV, OCR) dojdą dopiero przy automatycznym imporcie planu — dodaje je A.
+
+## 7. Architektura
 
 ```
-                 data/demo/building.json  (lub PNG -> floorplan/importer.py)
-                            │
-                            ▼
- floorplan ──building.loaded──► [ bus.py: szyna zdarzeń w pamięci ] ◄──chat.request── web
-                                     │            ▲          │
-                         simulation.tick (snapshot)│          │ simulation.tick, agent.advisory,
-                                     ▼            │          ▼ chat.response
-                                simulation    agent ──agent.advisory / chat.response──►  web ──WebSocket──► przeglądarka
+config.yaml ──► main.py ── tworzy szynę i łączy moduły (jedyne miejsce, gdzie moduły się spotykają)
+                  │
+  floorplan.JsonBuildingLoader.load() ──► Building ──[building.loaded]──► web
+                  │
+  simulation.Engine.reset() / step() co tick_s ──► SimulationSnapshot ──[simulation.tick]──► web, agent
+                  │
+  agent.ClaudeAdvisor.assess() co interval_s ──► Advisory ──[agent.advisory]──► web
+  web ──[chat.request]──► main ──► agent.ClaudeAdvisor.answer() ──[chat.response]──► web
+                  │
+  web.create_app(bus) ── WebSocket ──► przeglądarka (animacja, meldunki, czat, głos)
 ```
 
 Zasady:
-1. **Moduły importują wyłącznie `fireevac.contracts`** (oraz bibliotekę standardową i zewnętrzne biblioteki). Nigdy nie importują siebie nawzajem. Np. `simulation` nie importuje `floorplan`.
-2. **Jedynym miejscem, które łączy moduły, jest `main.py`** — tworzy szynę, instancje modułów i rejestruje subskrypcje.
-3. **Komunikacja tylko przez zdarzenia na szynie.** Tematy (lista docelowa, nazwy do potwierdzenia w `contracts/events.py`):
-   | Temat | Nadawca | Ładunek |
-   |---|---|---|
-   | `building.loaded` | floorplan | model budynku (+ graf przejść) |
-   | `simulation.tick` | simulation | **pełny snapshot** stanu w danej chwili |
-   | `agent.advisory` | agent | meldunek / rekomendacja dla dowódcy |
-   | `chat.request` | web | pytanie dowódcy (tekst z mowy lub klawiatury) |
-   | `chat.response` | agent | odpowiedź agenta |
-4. **Jeden pełny snapshot na tick** (ogień, dym, czujki, ludzie, trasy, uwięzieni, statystyki) zamiast osobnych zdarzeń o poszczególnych zjawiskach — wyklucza niespójne dane między modułami.
-5. **Agent zawsze pracuje na najnowszym snapshocie** (trzyma ostatni otrzymany), nigdy na zaległych odczytach.
-6. **`building.json` to kontrakt między importem a symulacją.** Symulację można rozwijać na ręcznie przygotowanym budynku, zanim zadziała automatyczny odczyt PNG.
-7. Architektura ma pozwolić dodać rozszerzenia (sekcja 10) jako nowe pakiety podpięte do szyny — bez przebudowy istniejących modułów.
+1. **Moduły importują tylko `fireevac.contracts`** (i biblioteki zewnętrzne). Nigdy siebie nawzajem ani `bus.py`/`main.py`.
+2. **Moduły floorplan, simulation, agent nie znają szyny** — to zwykłe klasy z metodami. Pętle czasu i obsługę zdarzeń dla nich prowadzi `main.py` (A). Tylko `web` dostaje szynę (`create_app(bus)`), bo jest „na styku” z przeglądarką.
+3. **Jeden pełny snapshot na tick** zamiast osobnych zdarzeń o ogniu, dymie i trasach — wyklucza niespójne dane.
+4. **Budynek nie jest w snapshocie** (jest stały, nadawany raz w `building.loaded`). Web musi zapamiętać budynek i ostatni snapshot dla przeglądarek łączących się później. `main.py` tworzy aplikację web przed nadaniem `building.loaded`.
+5. **Agent zawsze pracuje na najnowszym snapshocie.**
 
-## 5. Struktura plików i odpowiedzialność
+## 8. Wspólne kontrakty (`src/fireevac/contracts/`)
 
-```
-FF0000/
-├── context.md                # ten plik
-├── README.md                 # uruchomienie + kto odpowiada za który moduł
-├── pyproject.toml, uv.lock   # zależności (uv)
-├── .env.example              # wzór: ANTHROPIC_API_KEY=
-├── config.yaml               # parametry symulacji + scenariusz demo
-├── data/demo/
-│   ├── floor_iv.png          # zdjęcie planu IV piętra (do dodania przez zespół)
-│   └── building.json         # model budynku: wynik modułu 1, wejście modułu 2
-├── docs/
-│   ├── architecture.md       # opis architektury dla ludzi
-│   └── expert-interview.md   # wywiad z ekspertem PSP = źródło wymagań domenowych
-├── src/fireevac/
-│   ├── main.py               # składa moduły i uruchamia całość
-│   ├── bus.py                # szyna zdarzeń w pamięci
-│   ├── contracts/            # ◆ WSPÓLNE — zmiany tylko po uzgodnieniu z zespołem
-│   │   ├── models.py         # wszystkie modele danych
-│   │   ├── events.py         # nazwy tematów + koperta zdarzenia
-│   │   └── ports.py          # interfejsy modułów
-│   ├── floorplan/            # ■ MODUŁ 1a — import planu
-│   │   ├── importer.py       # PNG lub ręczny JSON -> model budynku
-│   │   └── graph.py          # model budynku -> graf przejść
-│   ├── simulation/           # ■ MODUŁ 2 — symulacja
-│   │   ├── engine.py         # pętla ticków, snapshot, wykrywanie uwięzionych
-│   │   ├── hazards.py        # ogień i dym
-│   │   ├── detectors.py      # symulowane czujki SSP (pożar, dym, kierunek dymu)
-│   │   ├── crowd.py          # ruch i zachowanie ludzi
-│   │   └── routing.py        # trasy ewakuacji z uwzględnieniem zagrożeń
-│   ├── agent/                # ■ MODUŁ 3 — agent dla dowódcy
-│   │   ├── situation.py      # meldunek liczony w kodzie (bez LLM)
-│   │   ├── advisor.py        # cykliczna analiza + obsługa czatu
-│   │   ├── llm.py            # klient Claude
-│   │   └── prompts.py        # treść promptów
-│   └── web/                  # ■ MODUŁ 1b — wizualizacja
-│       ├── server.py         # strona, WebSocket ze snapshotami, endpoint czatu
-│       └── static/
-│           ├── index.html    # animacja + panel dowódcy (jedna strona)
-│           ├── app.js        # rysowanie planu, ognia, dymu, ludzi, tras + WebSocket
-│           ├── voice.js      # mowa <-> tekst
-│           └── style.css
-└── tests/                    # po jednym pliku na moduł
-    ├── test_contracts.py
-    ├── test_floorplan.py
-    ├── test_simulation.py
-    └── test_agent.py
-```
+### Zasady modeli (`models.py`)
+- Modele są **niemutowalne** — nowa wersja przez `obj.model_copy(update={...})`. Symulacja trzyma własny, zmienny stan wewnętrzny i co tick tworzy z niego nowy snapshot.
+- **Nieznane pole = błąd** (literówki w JSON wykrywane od razu).
+- **Współrzędne = piksele planu piętra** (początek w lewym górnym rogu, oś Y w dół). Metry = piksele × `Floor.meters_per_pixel`. Czas w sekundach od początku pożaru, temperatura w °C. Wartości 0–1 (`Fraction`): ogień, dym, pewność.
+- Odczyt/zapis plików: `read_json(path, Model)` i `write_json(path, obj)` — zawsze UTF-8.
+- Zmiany kontraktów tylko przez A: nowe pola wyłącznie opcjonalne (z domyślną wartością); zmiana łamiąca dane = podbicie `SCHEMA_VERSION` i informacja dla zespołu.
 
-Każdy plik ma jedną, opisaną wyżej odpowiedzialność. Jeśli nowa funkcja nie pasuje do żadnego pliku — zapytaj zespół, zanim dodasz plik.
-
-## 6. Model danych (koncepcja — do zdefiniowania w `contracts/models.py`)
-
-To lista pojęć i pól wynikających z wymagań i wywiadu, a nie gotowy kod. Ostateczny kształt wymaga akceptacji zespołu.
-
-- **Budynek / piętro:** identyfikator, nazwa, piętra; dla piętra — obraz planu i jego skala (piksel→metr), aby animacja mogła rysować na tle zdjęcia.
-- **Pomieszczenie:** identyfikator i nazwa z planu (np. „Pokój 414A”), rodzaj (pokój, korytarz, klatka schodowa, kuchnia, magazyn, łazienka, inne), obrys, **pojemność** (liczba w nawiasie na planie), **obciążenie materiałami palnymi**, **substancje niebezpieczne** (wywiad 1.1, 5.3).
-- **Drzwi:** łączą dwa pomieszczenia lub pomieszczenie z wyjściem; położenie; czy są przeciwpożarowe.
-- **Klatka schodowa i wyjście ewakuacyjne:** gdzie się znajdują, które piętra łączą; czy wyjście jest drożne.
-- **Graf przejść:** węzły (pomieszczenia, drzwi, wyjścia) i krawędzie z długością. Graf jest statyczny; zagrożenia zmieniają tylko wagi lub drożność krawędzi w symulacji.
-- **Osoba:** położenie, pomieszczenie, status (w pomieszczeniu, w ruchu, ewakuowana, uwięziona), mobilność (np. osoba niepełnosprawna porusza się wolniej), **źródło informacji i pewność** (prognoza symulacji vs sygnał czujnika — wywiad 2.3, 6.2).
-- **Stan zagrożeń:** dla każdego pomieszczenia natężenie ognia i gęstość dymu, drożność; opcjonalnie siatka do płynnej animacji.
-- **Stan czujek SSP:** które czujki wykryły ogień lub dym, kierunek rozprzestrzeniania się dymu (wywiad 3.1).
-- **Snapshot symulacji:** numer ticku, czas symulacji, zagrożenia, czujki, osoby, trasy, statystyki (łącznie / ewakuowani / w budynku / uwięzieni).
-- **Meldunek dla dowódcy:** priorytet, treść, pomieszczenia, rekomendowane działania, numer ticku, na którym się opiera.
-- **Wiadomość czatu:** pytanie i odpowiedź.
-
-Konwencje (propozycja): metry, sekundy, °C; współrzędne w układzie piętra z początkiem w lewym górnym rogu planu i osią Y w dół (jak na obrazie i w canvasie); dane przekazywane między modułami są niemutowalne.
-
-## 7. Wymagania domenowe (z wywiadu z ekspertem PSP)
-
-Pełny wywiad: `docs/expert-interview.md`. Najważniejsze wnioski:
-
-**Meldunek dla dowódcy** (`agent/situation.py`), w tej kolejności:
-1. Czy w budynku są ludzie, ilu i gdzie (w tym uwięzieni).
-2. Czy są substancje niebezpieczne.
-3. Rozmiar pożaru: ile pomieszczeń objął, czy jest jedno ognisko czy kilka.
-4. Czy drogi ewakuacyjne są drożne, czy wyjścia nie są zablokowane.
-5. Szacunkowa liczba rot potrzebnych do wstępnego rozeznania.
-
-Fakty liczy zwykły kod; LLM jedynie formułuje je zwięźle i odpowiada na pytania. **Największe ryzyko wskazane przez eksperta: błędne wskazanie lokalizacji ludzi dezorganizuje pracę strażaków.** Agent nie może zmyślać danych — każda informacja o ludziach musi mieć źródło i pewność, a niepewność trzeba wyraźnie komunikować.
-
-**Komunikacja:** werbalna, krótka (jak przez radio). Stąd czat głosowy z dowódcą.
-
-**Dane z instalacji budynkowych (SSP):** lokalizacja pożaru, obecność dymu, kierunek rozprzestrzeniania się dymu. Ekspert uznaje je za wiarygodne (systemy certyfikowane) → `simulation/detectors.py`.
-
-**Dynamika pożaru w hotelu / domu studenckim** (`simulation/hazards.py`, parametry w `config.yaml`):
-- pożar rozwija się szybko (duże nagromadzenie materiałów palnych),
-- jeśli pożar jest na drodze ewakuacyjnej, po kilku minutach przestaje się ona nadawać do ewakuacji,
-- przyspieszają: dopływ powietrza, materiały palne, brak skutecznego oddymiania.
-
-**Zachowanie ludzi** (`simulation/crowd.py`, parametry w `config.yaml`):
-- bez wcześniejszych ćwiczeń ludzie zwlekają kilka minut i czekają na potwierdzenie zagrożenia; po ćwiczeniach ewakuują się od razu,
-- utrudnienia: zatory na korytarzach i klatkach schodowych, zablokowane wyjścia, nieznajomość budynku, osoby niepełnosprawne.
-
-**Ocena przez ekspertów:** system wykrywania ludzi musi być przetestowany i wiarygodny; każdy sygnał i tak będzie weryfikowany przez strażaków.
-
-Symulacja jest uproszczona (model na siatce / grafie pomieszczeń), nie jest fizycznie dokładnym modelem pożaru — tak należy ją przedstawiać.
-
-## 8. Budynek demo — IV piętro (dom studencki / hotel)
-
-Źródło: zdjęcie tablicy z planem ewakuacji „IV PIĘTRO” (do umieszczenia jako `data/demo/floor_iv.png`). Zdjęcie jest robione pod kątem i zawiera dużo symboli — automatyczne odczytanie jest trudne.
-
-Co widać na planie:
-- Budynek w kształcie litery **U**: skrzydło lewe (ukośne), długi korytarz dolny, skrzydło prawe i ukośna część w prawym górnym rogu.
-- **Pokoje** opisane jako „Pokój 414A (2)” — numer + litera + pojemność w nawiasie (zwykle 1–3 osoby; jedno duże pomieszczenie z liczbą 10). Numeracja ok. 401–455, pokoje parami A/B.
-- Pomieszczenia pomocnicze: kuchnie, magazyny, pomieszczenie gospodarcze.
-- **Klatki schodowe** oznaczone m.in. K2, K3, K4; zielone strzałki = kierunki ewakuacji wzdłuż korytarzy do klatek.
-- Oznaczenia drzwi przeciwpożarowych (czerwone/niebieskie etykiety przy drzwiach) oraz czerwone symbole sprzętu (gaśnice, hydranty, ręczne ostrzegacze pożarowe).
-
-Strategia: najpierw **ręcznie** opisujemy piętro w `building.json` (z pomocą agenta), cała reszta działa na tym pliku; automatyczny import z PNG robimy na końcu, w zakresie, na jaki starczy czasu.
-
-## 9. Kolejność implementacji
-
-| Krok | Zakres | Pliki |
+### Budynek (dane stałe)
+| Model | Pola | Uwagi |
 |---|---|---|
-| 1 | Wspólne kontrakty i szyna zdarzeń — po nim zespół może pracować równolegle | `contracts/*`, `bus.py`, `test_contracts.py` |
-| 2 | Ręczny opis IV piętra | `data/demo/building.json`, `floorplan/importer.py` (wczytanie JSON), `floorplan/graph.py` |
-| 3 | Symulacja | `simulation/*`, `config.yaml` |
-| 4 | Animacja w przeglądarce — od tego momentu jest co pokazać | `web/*` |
-| 5 | Agent i czat tekstowy | `agent/*` |
-| 6 | Głos | `web/static/voice.js` |
-| 7 | Automatyczny import z PNG | `floorplan/importer.py` |
+| `Building` | `schema_version`, `id`, `name`, `floors`, `rooms`, `doors`, `detectors` | sam sprawdza: unikalne id, poprawne odwołania, ≥1 wyjście. Pomocnicze: `room(id)`, `door(id)`, `doors_between(a, b)` |
+| `Floor` | `id`, `name`, `level`, `image`, `width_px`, `height_px`, `meters_per_pixel` | `image` = ścieżka do obrazu planu (może być `null`) |
+| `Room` | `id`, `name`, `floor_id`, `kind`, `outline` (≥3 `Point`), `capacity`, `fuel_load`, `hazardous_materials`, `is_exit` | `kind`: room, corridor, stairwell, kitchen, bathroom, storage, technical, other; `fuel_load`: low/medium/high; `is_exit` = dotarcie tu oznacza ewakuację (np. klatka schodowa) |
+| `Door` | `id`, `room_ids` (para), `position`, `kind`, `width_m` | `kind`: door, fire_door, opening (otwarte przejście) |
+| `Detector` | `id`, `room_id`, `kind`, `position` | czujki SSP: smoke, heat, manual_call_point |
 
-Każdy krok: propozycja → akceptacja zespołu → implementacja → testy → sprawdzenie przez zespół.
+Długie korytarze dzielimy na odcinki (osobne `Room` typu corridor) połączone przejściami `opening` — daje to dokładniejszy obraz dymu i ruchu ludzi.
 
-## 10. Poza zakresem (rozszerzenia na później)
+### Scenariusz (wejście symulacji, z `config.yaml`)
+`Scenario`: `name`, `fire_origin_room_ids`, `people` (lista `PeopleGroup`: `room_id`, `count`, `mobility`; pusta = pokoje pełne wg pojemności), `blocked_door_ids`, `drills_done`, `duration_s`. Metoda `validate_against(building)`.
 
-Nie implementować bez prośby zespołu:
-- czujniki mmWave (wykrywanie obecności, ruchu, oddechu ludzi),
-- spersonalizowane komunikaty głosowe do konkretnych pomieszczeń,
-- redundantna instancja zapasowa (failover) na innym komputerze — wymagałaby sieciowej wersji `bus.py`,
-- integracja z łącznością radiową i stanowiskiem kierowania,
-- monitorowanie zużycia powietrza w aparatach oddechowych.
+### Stan symulacji (co tick)
+| Model | Pola | Uwagi |
+|---|---|---|
+| `SimulationSnapshot` | `schema_version`, `building_id`, `tick`, `time_s`, `status` (running/finished), `rooms`, `doors`, `detectors`, `people`, `routes` | podaje stan **każdego** pomieszczenia, drzwi i czujki. Metoda `validate_against(building)` sprawdza odwołania i ciągłość tras |
+| `RoomState` | `room_id`, `fire`, `smoke`, `temperature_c`, `passable` | |
+| `DoorState` | `door_id`, `is_open`, `is_blocked` | `is_blocked` = np. zastawione wyjście |
+| `DetectorState` | `detector_id`, `triggered`, `triggered_at_s` | kolejność zadziałania czujek = kierunek dymu |
+| `Person` | `id`, `room_id`, `position`, `status`, `mobility`, `source`, `confidence` | `status`: unaware, evacuating, evacuated, trapped, incapacitated; `room_id` = `null` tylko gdy evacuated; `source`: simulation/sensor/manual |
+| `Route` | `from_room_id`, `path`, `exit_room_id`, `length_m`, `safe` | zalecana trasa **z pomieszczenia**; `path` od startu do wyjścia, kolejne pomieszczenia muszą mieć przejście |
 
-## 11. Ryzyka i otwarte kwestie
+Statystyki (ilu ewakuowanych itp.) **nie są przechowywane** — liczy się je z listy osób.
 
-- **Import PNG** — największe ryzyko czasowe; obejście: ręczny `building.json`.
-- **Wiarygodność informacji o ludziach** — najpoważniejsze ryzyko wg eksperta; agent nie może zmyślać, musi podawać źródło i pewność.
-- **Głos** — Web Speech API działa najlepiej w Chrome i wymaga internetu; na pokazie przygotować awaryjnie czat tekstowy.
-- **Klucz API** — każda osoba uruchamiająca agenta potrzebuje własnego `.env`; przygotować tryb bez LLM (np. sam meldunek z `situation.py`) na wypadek braku sieci.
-- **Decyzje niezatwierdzone** — patrz sekcja 3.
+### Meldunki i czat
+| Model | Pola |
+|---|---|
+| `SituationReport` | `people_in_building`, `people_trapped` (lista `RoomCount`), `hazardous_materials` (lista `HazardousMaterial`), `rooms_on_fire`, `fire_seats`, `blocked_exits`, `impassable_rooms`, `recommended_teams` |
+| `Advisory` | `id`, `created_at`, `based_on_tick`, `priority` (info/warning/critical), `title`, `text`, `room_ids`, `actions`, `situation` |
+| `ChatRequest` | `id`, `created_at`, `text` |
+| `ChatResponse` | `id`, `created_at`, `request_id`, `text`, `based_on_tick` |
 
-## 12. Słowniczek
+**`SituationReport` liczy kod (`agent/situation.py`), nie LLM.** Claude dostaje te fakty i tylko je formułuje — nie może dopisywać ludzi ani lokalizacji (największe ryzyko wg eksperta, wywiad 6.2).
 
-- **Rota** — zespół co najmniej dwóch strażaków działających razem (np. przy przeszukiwaniu pomieszczeń).
-- **Dowódca akcji (KDR)** — osoba kierująca działaniami ratowniczymi na miejscu.
-- **Stanowisko kierowania** — punkt koordynacji (np. komendy PSP), z którym dowódca łączy się radiowo.
+### Zdarzenia (`events.py`)
+| Temat (`Topic`) | Dane (`payload`) | Nadawca → odbiorcy |
+|---|---|---|
+| `building.loaded` | `Building` | main → web |
+| `simulation.tick` | `SimulationSnapshot` | main (z `Engine`) → web, agent |
+| `agent.advisory` | `Advisory` | main (z `ClaudeAdvisor`) → web |
+| `chat.request` | `ChatRequest` | web → main/agent |
+| `chat.response` | `ChatResponse` | main (z `ClaudeAdvisor`) → web |
+
+Koperta: `Event(topic=..., source="nazwa-modułu", payload=...)` (+ automatyczne `id`, `created_at`). Zły typ danych dla tematu = błąd. Zdarzenie zapisuje się do JSON i odczytuje z powrotem (`Event.model_validate_json`).
+
+### Interfejsy (`ports.py`)
+| Interfejs | Metody | Implementacja |
+|---|---|---|
+| `EventBus` | `async publish(event)`, `subscribe(topic, handler) -> unsubscribe` | `bus.InMemoryEventBus` |
+| `BuildingLoader` | `load(path) -> Building` | `floorplan.importer.JsonBuildingLoader` (B) |
+| `SimulationEngine` | `reset(building, scenario, settings) -> SimulationSnapshot`, `step() -> SimulationSnapshot` | `simulation.engine.Engine` (C); `settings` = sekcja `simulation` z `config.yaml` |
+| `Advisor` | `async assess(building, snapshot) -> Advisory`, `async answer(building, snapshot, request) -> ChatResponse` | `agent.advisor.ClaudeAdvisor` (A) |
+
+## 9. Szyna zdarzeń (`bus.py`)
+
+- `InMemoryEventBus`: `subscribe(Topic.X, handler)` rejestruje **asynchroniczną** funkcję `async def handler(event: Event) -> None`; `await bus.publish(event)` nadaje.
+- Każdy odbiorca ma własną kolejkę: nadawca nie czeka, kolejność jest zachowana, błąd odbiorcy jest zapisywany w logu i nie psuje innych.
+- **Obsługa zdarzenia ma być szybka** (zapamiętaj dane, odpowiedz). Dłuższą pracę (np. wywołanie Claude) uruchamiaj osobno.
+- W testach: `await bus.drain()` czeka na obsłużenie wszystkich zdarzeń, `await bus.close()` sprząta.
+
+## 10. Konfiguracja (`config.yaml`)
+
+| Sekcja | Właściciel | Zawartość |
+|---|---|---|
+| `building`, `example_snapshot`, `scenario` | A | ścieżki do danych, scenariusz demo (pożar w 414A, zastawione drzwi `D-K3`) |
+| `simulation` | C | parametry symulacji, np. `tick_s` |
+| `agent` | A | `model` (Claude), `interval_s` |
+| `web` | D | `host`, `port` |
+
+Każdy moduł sam sprawdza swoją sekcję (najlepiej własnym modelem Pydantic w swoim module). Parametry wynikające z wywiadu (tempo rozwoju pożaru, opóźnienie reakcji ludzi, prędkość osób o ograniczonej mobilności) trafiają do sekcji `simulation`.
+
+## 11. Przykładowe dane (`data/demo/`)
+
+- **`building.json`** — fragment IV piętra przy klatce K2: 16 pomieszczeń (kuchnia, pokoje 412A–416B, 3 odcinki korytarza `KOR-1..3`, klatki `K2` i `K3` jako wyjścia), 15 przejść, 6 czujek, przykładowa substancja niebezpieczna w kuchni. Współrzędne są **tymczasowe** (układ uproszczony, 20 px = 1 m) — B zastąpi je współrzędnymi z wyprostowanego obrazu planu i rozbuduje plik do całego piętra. Pojemności odczytane ze zdjęcia, do weryfikacji.
+- **`snapshot_example.json`** — stan po 120 s pożaru w 414A: ogień w 414A, gęsty dym w `KOR-2` (nieprzejezdny), słabszy dalej; 5 zadziałanych czujek; 10 osób (3 ewakuowane, 1 nieprzytomna w 414A, 1 uwięziona o ograniczonej mobilności w 416B, 3 jeszcze niereagujące, 2 w trakcie ewakuacji); zablokowane wyjście do K3; trasy z każdego pomieszczenia. Służy D (animacja) i A (meldunek) do pracy bez symulacji — **to także wzór formatu JSON dla przeglądarki**.
+
+Po każdej zmianie tych plików `uv run pytest` sprawdza ich zgodność z kontraktami.
+
+## 12. Wymagania domenowe (z wywiadu z ekspertem PSP)
+
+Pełny wywiad: `docs/expert-interview.md`.
+
+**Meldunek dla dowódcy** w kolejności: (1) czy są ludzie, ilu i gdzie (w tym uwięzieni); (2) substancje niebezpieczne; (3) rozmiar pożaru — ile pomieszczeń, ile ognisk; (4) drożność dróg i wyjść ewakuacyjnych; (5) szacowana liczba rot do rozpoznania. Komunikacja krótka i werbalna (jak przez radio).
+
+**Dane z SSP** (lokalizacja pożaru, dym, kierunek dymu) są wiarygodne → `simulation/detectors.py`.
+
+**Dynamika pożaru w hotelu/akademiku:** szybki rozwój (dużo materiałów palnych); droga ewakuacyjna z pożarem przestaje się nadawać po kilku minutach; przyspieszają: dopływ powietrza, materiały palne, brak oddymiania.
+
+**Zachowanie ludzi:** bez ćwiczeń ludzie zwlekają kilka minut i czekają na potwierdzenie zagrożenia; utrudnienia: zatory na korytarzach i klatkach, zablokowane wyjścia, nieznajomość budynku, osoby niepełnosprawne.
+
+**Ryzyko nr 1:** błędne wskazanie lokalizacji ludzi dezorganizuje pracę strażaków → informacja o osobie zawsze ma źródło i pewność; agent nie zmyśla.
+
+## 13. Kolejność prac
+
+| Krok | Zakres | Kto |
+|---|---|---|
+| ✅ 1 | Fundament: kontrakty, szyna, konfiguracja, dane przykładowe, testy | A |
+| 2 | Pełny opis IV piętra w `building.json` + `JsonBuildingLoader` | B |
+| 3 | Symulacja (`Engine`) | C |
+| 4 | Animacja w przeglądarce (`create_app`) — pierwszy pokaz | D |
+| 5 | Meldunek (`situation.py`) + agent i czat tekstowy | A |
+| 6 | Głos (`voice.js`) | D |
+| 7 | Automatyczny import planu z PNG (jeśli starczy czasu) | B |
+
+Kroki 2–5 idą **równolegle** od razu po fundamencie. A łączy moduły w `main.py`, gdy są gotowe.
+
+## 14. Poza zakresem (rozszerzenia na później)
+
+Nie implementować bez prośby zespołu: czujniki mmWave, spersonalizowane komunikaty głosowe do pomieszczeń, instancja zapasowa (failover), integracja z radiem i stanowiskiem kierowania, monitorowanie powietrza w aparatach oddechowych.
+
+Architektura jest na nie przygotowana: nowy moduł podpina się do szyny (`Person.source = sensor` i `confidence` dla mmWave, `Route` per pomieszczenie dla komunikatów, zdarzenia serializowalne do JSON dla sieciowej szyny przy failover).
+
+## 15. Ryzyka
+
+- **Import PNG** — trudny (zdjęcie pod kątem, dużo symboli); obejście: ręczny `building.json`.
+- **Wiarygodność informacji o ludziach** — patrz sekcja 12.
+- **Głos** — działa najlepiej w Chrome i wymaga internetu; na pokazie zawsze dostępny czat tekstowy.
+- **Brak sieci / klucza API** — meldunek z `situation.py` musi działać bez LLM.
+- **Zmiana obrazu planu** po opisaniu budynku wymaga poprawy współrzędnych — B ustala obraz na początku i go nie zmienia.
+
+## 16. Słowniczek
+
+- **Rota** — zespół co najmniej dwóch strażaków działających razem.
+- **Dowódca akcji** — osoba kierująca działaniami ratowniczymi na miejscu.
+- **Stanowisko kierowania** — punkt koordynacji PSP, z którym dowódca łączy się radiowo.
 - **SSP** — system sygnalizacji pożarowej (czujki dymu/ciepła, ręczne ostrzegacze, centrala).
-- **Droga ewakuacyjna** — korytarze i klatki schodowe prowadzące do wyjścia; „drożna” = da się nią bezpiecznie przejść.
-- **Snapshot** — pełny stan symulacji w jednej chwili (ticku).
-- **Tick** — jeden krok czasowy symulacji.
+- **Droga ewakuacyjna** — korytarze i klatki prowadzące do wyjścia; „drożna” = da się nią bezpiecznie przejść.
+- **Snapshot** — pełny stan symulacji w jednej chwili; **tick** — jeden krok czasu symulacji.
+- **Szyna zdarzeń** — wewnętrzne „radio”, przez które moduły wymieniają informacje.
+- **Kontrakt** — wspólna definicja danych lub interfejsu, której wszyscy przestrzegają.
