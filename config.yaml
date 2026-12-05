@@ -36,8 +36,19 @@ simulation:
     closed_fire_door_factor: 0.02
     dissipation_per_s: 0.001
     temperature_rise_c: 70.0
-    impassable_threshold: 0.6
+    impassable_threshold: 0.43  # próg demo: KOR-2 odcina drogę przed końcem ewakuacji
     detector_threshold: 0.15
+  people:                 # właściciel: C2
+    delay_no_drills_s: 180  # zwlekanie bez ćwiczeń
+    delay_drills_s: 30      # zwlekanie po ćwiczeniach
+    delay_spread: 0.5       # rozrzut ±50% między osobami
+    alarm_reaction_s: 60    # najpóźniejsza reakcja po pierwszym alarmie
+    smoke_alert: 0.1        # tyle dymu w pokoju = natychmiastowa reakcja
+    speed_normal_m_s: 1.2   # prędkość marszu
+    speed_reduced_m_s: 0.6  # osoba o ograniczonej mobilności
+    door_flow_per_m_s: 1.3  # ile osób na sekundę na metr szerokości drzwi
+    smoke_incapacitating: 0.8  # tyle dymu w pomieszczeniu = utrata przytomności
+    fire_incapacitating: 0.5   # tyle ognia w pomieszczeniu = utrata przytomności
 
 # ------------------------------------------------ moduł 3: agent (właściciel: A)
 agent:

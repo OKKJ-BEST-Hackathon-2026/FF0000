@@ -39,7 +39,7 @@ def demo():
 def c1_demo(demo, monkeypatch):
     # Testy jednostkowe C1 izolują moduł C2; testy integracyjne używają jego kodu.
     monkeypatch.setattr(routing, "compute_routes", lambda building, rooms, doors: [])
-    monkeypatch.delattr(crowd, "move_people", raising=False)
+    monkeypatch.setattr(crowd, "move_people", lambda **kwargs: kwargs["people"])
     return demo
 
 
@@ -231,7 +231,9 @@ def test_c1_c2_integration_order(c1_demo, monkeypatch):
     assert calls[-1][1]["detectors"] == snapshot.detectors
     assert calls[-1][1]["routes"] == [route]
     assert calls[-1][1]["settings"]["people"] == {"example": True}
-    assert calls[-1][1]["dt_s"] == snapshot.time_s
+    assert calls[-1][1]["settings"]["tick_s"] == snapshot.time_s
+    assert calls[-1][1]["drills_done"] == scenario.drills_done
+    assert calls[-1][1]["time_s"] == snapshot.time_s
     assert snapshot.routes == [route]
 
 
@@ -240,7 +242,7 @@ def test_c1_c2_real_routing_over_demo(demo, monkeypatch, blocked):
     """Prawdziwy C2.1: nowe zagrożenia zmieniają trasy w stopklatkach silnika."""
     building, scenario, settings = demo
     scenario = scenario.model_copy(update={"blocked_door_ids": ["D-K3"] if blocked else []})
-    monkeypatch.delattr(crowd, "move_people", raising=False)
+    monkeypatch.setattr(crowd, "move_people", lambda **kwargs: kwargs["people"])
     engine = Engine()
     initial = engine.reset(building, scenario, settings)
     snapshot = initial
@@ -271,3 +273,79 @@ def test_c1_c2_real_routing_over_demo(demo, monkeypatch, blocked):
     assert snapshot.people == initial.people
     assert len(snapshot.people) == 20
     assert snapshot.routes != initial.routes
+
+
+def test_c1_c2_full_demo(demo):
+    """Całe C2.4: ruch, zablokowanie drogi, zachowanie liczby osób i koniec."""
+    building, scenario, settings = demo
+    engine = Engine()
+    initial = engine.reset(building, scenario, settings)
+    ids = {p.id for p in initial.people}
+    snapshot = initial
+    moved = False
+    for _ in range(120):
+        snapshot = engine.step()
+        moved |= any(p.position is not None and p.position != old.position
+                     for p, old in zip(snapshot.people, initial.people, strict=True))
+        assert {p.id for p in snapshot.people} == ids
+        snapshot.validate_against(building)
+    assert moved
+    assert any(p.status == PersonStatus.EVACUATED for p in snapshot.people)
+    assert any(p.status == PersonStatus.TRAPPED for p in snapshot.people)
+    assert not next(r.passable for r in snapshot.rooms if r.room_id == "KOR-2")
+    assert all(p.room_id is None and p.position is None
+               for p in snapshot.people if p.status == PersonStatus.EVACUATED)
+    evacuated = {p.id for p in snapshot.people if p.status == PersonStatus.EVACUATED}
+    while snapshot.status != SimulationStatus.FINISHED:
+        snapshot = engine.step()
+        assert {p.id for p in snapshot.people} == ids
+        assert evacuated <= {p.id for p in snapshot.people if p.status == PersonStatus.EVACUATED}
+        snapshot.validate_against(building)
+    assert snapshot.time_s == scenario.duration_s
+    assert engine.step() == snapshot
+
+
+def test_c1_c2_drills_and_open_exit(demo):
+    building, scenario, settings = demo
+
+    def evacuated_after(seconds, **updates):
+        engine = Engine()
+        snapshot = engine.reset(building, scenario.model_copy(update=updates), settings)
+        for _ in range(seconds):
+            snapshot = engine.step()
+        return sum(p.status == PersonStatus.EVACUATED for p in snapshot.people)
+
+    assert evacuated_after(60, drills_done=True) > evacuated_after(60, drills_done=False)
+    assert evacuated_after(120, blocked_door_ids=[]) > evacuated_after(120)
+
+
+def test_c1_c2_incapacitation_persists(demo):
+    building, scenario, settings = demo
+    scenario = scenario.model_copy(update={"people": [PeopleGroup(room_id="414A", count=1)]})
+    settings = {**settings, "fire": {**settings["fire"], "initial_intensity": 0.6}}
+    engine = Engine()
+    initial = engine.reset(building, scenario, settings)
+    first = engine.step()
+    assert first.people[0].status == PersonStatus.INCAPACITATED
+    assert first.people[0].position == initial.people[0].position
+    assert engine.step().people == first.people
+
+
+def test_c1_c2_fractional_final_tick(demo, monkeypatch):
+    building, scenario, settings = demo
+    scenario = scenario.model_copy(update={"duration_s": 2.5, "drills_done": True})
+    actual = crowd.move_people
+    steps = []
+
+    def spy(**kwargs):
+        steps.append((kwargs["time_s"], kwargs["settings"]["tick_s"], kwargs["drills_done"]))
+        return actual(**kwargs)
+
+    monkeypatch.setattr(crowd, "move_people", spy)
+    engine = Engine()
+    engine.reset(building, scenario, {**settings, "tick_s": 2})
+    engine.step()
+    final = engine.step()
+    assert steps == [(2, 2, True), (2.5, 0.5, True)]
+    assert final.status == SimulationStatus.FINISHED
+    assert engine.step() == final

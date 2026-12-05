@@ -64,15 +64,10 @@ def _initial_people(building: Building, scenario: Scenario) -> list[Person]:
 class Engine:
     """Reset zwraca t=0; step zwraca pełną stopklatkę po kolejnym ticku.
 
-    C2.1: compute_routes(building, rooms, doors) -> list[Route]
-    jest wywoływane przy resecie i po aktualizacji zagrożeń oraz czujek.
-    Ruch ludzi pozostaje opcjonalny do czasu ukończenia C2.2–C2.4.
-    Roboczy kontrakt do uzgodnienia z C2:
-    move_people(building, scenario, people, rooms, doors, detectors, routes,
-                time_s, dt_s, settings) -> list[Person]
-    settings to pełna sekcja simulation; time_s to czas końca kroku.
-    Bez move_people ludzie pozostają na miejscu, ale trasy są obliczane.
-    Nie ukrywamy błędów C2. Main i szyna pozostają po stronie A.
+    C2 wyznacza trasy przy resecie i po aktualizacji zagrożeń oraz czujek.
+    Następnie move_people aktualizuje pozycje i statusy ludzi (C2.2–C2.4).
+    settings to pełna sekcja simulation, z tick_s równym długości kroku.
+    Main i szyna pozostają po stronie A.
     """
 
     def __init__(self) -> None:
@@ -125,15 +120,12 @@ class Engine:
             current = next_time
 
         routes = routing.compute_routes(building=building, rooms=rooms, doors=doors)
-        move_people = getattr(crowd, "move_people", None)
-        people = previous.people
-        # C2.2–C2.4 są jeszcze w przygotowaniu.
-        if move_people is not None:
-            people = move_people(
-                building=building, scenario=scenario, people=previous.people,
-                rooms=rooms, doors=doors, detectors=detectors, routes=routes,
-                time_s=time_s, dt_s=dt_s, settings=self._settings,
-            )
+        people = crowd.move_people(
+            building=building, people=previous.people, rooms=rooms,
+            detectors=detectors, routes=routes, time_s=time_s,
+            drills_done=scenario.drills_done,
+            settings={**self._settings, "tick_s": dt_s},
+        )
         snapshot = SimulationSnapshot(
             building_id=building.id, tick=previous.tick + 1, time_s=time_s,
             status=(SimulationStatus.FINISHED if time_s >= scenario.duration_s

@@ -54,7 +54,7 @@ def _graph(building: Building, blocked_door_ids: set[str]) -> nx.Graph:
         if door.id in blocked_door_ids:
             continue
         a, b = (building.room(i) for i in door.room_ids)
-        px = _dist(_center(a), door.position) + _dist(door.position, _center(b))
+        px = distance(room_center(a), door.position) + distance(door.position, room_center(b))
         length = px * scale[a.floor_id]
         if not graph.has_edge(a.id, b.id) or graph[a.id][b.id]["weight"] > length:
             graph.add_edge(a.id, b.id, weight=length)
@@ -67,10 +67,10 @@ def _shortest_from_exits(graph: nx.Graph, exits: list[str]) -> tuple[dict, dict]
     return nx.multi_source_dijkstra(graph, set(exits))
 
 
-def _center(room: Room) -> Point:
+def room_center(room: Room) -> Point:
     xs, ys = zip(*((p.x, p.y) for p in room.outline), strict=True)
     return Point(x=sum(xs) / len(xs), y=sum(ys) / len(ys))
 
 
-def _dist(a: Point, b: Point) -> float:
+def distance(a: Point, b: Point) -> float:
     return math.hypot(a.x - b.x, a.y - b.y)
