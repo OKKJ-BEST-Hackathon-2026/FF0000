@@ -63,11 +63,13 @@ Na etapie fundamentu `uv run fireevac` wczytuje budynek i co sekundę nadaje na 
 
 Nazwy klas i funkcji z ostatniej kolumny są ustalone — dzięki nim A podłączy moduł w `main.py` bez zmian w module.
 
+**Plan pracy każdej osoby krok po kroku (z punktami „Jak sprawdzić”): `docs/roles.md`.** Agent pracuje według kroków swojej osoby z tego pliku.
+
 ### Tekst startowy dla agenta
 
 Każda osoba zaczyna rozmowę ze swoim agentem od:
 
-> Przeczytaj plik `context.md`. Jestem osobą **[A/B/C/D]** i odpowiadam za **[moduł]**. Nie jestem osobą techniczną — tłumacz prostymi słowami. Zanim napiszesz kod, opisz mi, co chcesz zrobić, i poczekaj na moją zgodę. Zmieniaj tylko pliki mojego modułu.
+> Przeczytaj plik `context.md` i `docs/roles.md`. Jestem osobą **[A/B/C/D]** i odpowiadam za **[moduł]**. Nie jestem osobą techniczną — tłumacz prostymi słowami. Zanim napiszesz kod, opisz mi, co chcesz zrobić, i poczekaj na moją zgodę. Zmieniaj tylko pliki mojego modułu.
 
 ### Rytm pracy zespołu
 
