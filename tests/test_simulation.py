@@ -29,13 +29,18 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 @pytest.fixture
-def c1_demo(monkeypatch):
-    # C1 pozostaje testowalny także po dodaniu niezależnego modułu C2.
-    monkeypatch.delattr(routing, "compute_routes", raising=False)
-    monkeypatch.delattr(crowd, "move_people", raising=False)
+def demo():
     config = yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8"))
     building = read_json(ROOT / config["building"], Building)
     return building, Scenario.model_validate(config["scenario"]), config["simulation"]
+
+
+@pytest.fixture
+def c1_demo(demo, monkeypatch):
+    # Testy jednostkowe C1 izolują moduł C2; testy integracyjne używają jego kodu.
+    monkeypatch.setattr(routing, "compute_routes", lambda building, rooms, doors: [])
+    monkeypatch.delattr(crowd, "move_people", raising=False)
+    return demo
 
 
 def test_c1_reset_and_clock(c1_demo):
@@ -206,8 +211,8 @@ def test_c1_c2_integration_order(c1_demo, monkeypatch):
     route = Route(from_room_id=exit_id, path=[exit_id], exit_room_id=exit_id,
                   length_m=0, safe=True)
 
-    def compute_routes(**kwargs):
-        calls.append(("routes", kwargs))
+    def compute_routes(building, rooms, doors):
+        calls.append(("routes", {"building": building, "rooms": rooms, "doors": doors}))
         return [route]
 
     def move_people(**kwargs):
@@ -221,9 +226,48 @@ def test_c1_c2_integration_order(c1_demo, monkeypatch):
     assert [name for name, _ in calls] == ["routes"]
     snapshot = engine.step()
     assert [name for name, _ in calls] == ["routes", "routes", "people"]
+    assert calls[-2][1] == {"building": building, "rooms": snapshot.rooms, "doors": snapshot.doors}
     assert calls[-1][1]["rooms"] == snapshot.rooms
     assert calls[-1][1]["detectors"] == snapshot.detectors
     assert calls[-1][1]["routes"] == [route]
     assert calls[-1][1]["settings"]["people"] == {"example": True}
     assert calls[-1][1]["dt_s"] == snapshot.time_s
     assert snapshot.routes == [route]
+
+
+@pytest.mark.parametrize("blocked", [True, False])
+def test_c1_c2_real_routing_over_demo(demo, monkeypatch, blocked):
+    """Prawdziwy C2.1: nowe zagrożenia zmieniają trasy w stopklatkach silnika."""
+    building, scenario, settings = demo
+    scenario = scenario.model_copy(update={"blocked_door_ids": ["D-K3"] if blocked else []})
+    monkeypatch.delattr(crowd, "move_people", raising=False)
+    engine = Engine()
+    initial = engine.reset(building, scenario, settings)
+    snapshot = initial
+    assert {r.from_room_id for r in initial.routes} == {
+        r.id for r in building.rooms if not r.is_exit
+    }
+    assert all(r.safe for r in initial.routes)
+    for _ in range(120):
+        snapshot = engine.step()
+        snapshot.validate_against(building)
+        passable = {r.room_id for r in snapshot.rooms if r.passable}
+        blocked_doors = {d.door_id for d in snapshot.doors if d.is_blocked}
+        for route in snapshot.routes:
+            if route.safe:
+                assert set(route.path) <= passable
+            for a, b in zip(route.path, route.path[1:], strict=False):
+                assert any(d.id not in blocked_doors for d in building.doors_between(a, b))
+    assert snapshot.time_s == 120
+    assert snapshot.routes == routing.compute_routes(building, snapshot.rooms, snapshot.doors)
+    routes = {r.from_room_id: r for r in snapshot.routes}
+    for room_id in ("KOR-1", "412A", "412B", "KUCHNIA"):
+        assert routes[room_id].safe and routes[room_id].exit_room_id == "K2"
+    assert routes["416B"].safe is not blocked
+    if blocked:
+        assert "KOR-2" in routes["416B"].path
+    else:
+        assert routes["416B"].path == ["416B", "KOR-3", "K3"]
+    assert snapshot.people == initial.people
+    assert len(snapshot.people) == 20
+    assert snapshot.routes != initial.routes

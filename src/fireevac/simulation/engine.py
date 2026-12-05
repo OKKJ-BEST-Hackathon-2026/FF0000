@@ -64,13 +64,15 @@ def _initial_people(building: Building, scenario: Scenario) -> list[Person]:
 class Engine:
     """Reset zwraca t=0; step zwraca pełną stopklatkę po kolejnym ticku.
 
-    Robocze sygnatury integracyjne do potwierdzenia z C2 (argumenty nazwane):
-    compute_routes(building, rooms, doors, settings) -> list[Route]
+    C2.1: compute_routes(building, rooms, doors) -> list[Route]
+    jest wywoływane przy resecie i po aktualizacji zagrożeń oraz czujek.
+    Ruch ludzi pozostaje opcjonalny do czasu ukończenia C2.2–C2.4.
+    Roboczy kontrakt do uzgodnienia z C2:
     move_people(building, scenario, people, rooms, doors, detectors, routes,
                 time_s, dt_s, settings) -> list[Person]
     settings to pełna sekcja simulation; time_s to czas końca kroku.
-    Gdy funkcji C2 jeszcze nie ma, trasy są puste, ludzie pozostają na miejscu.
-    Nie ukrywamy błędów gotowych funkcji C2. Main i szyna pozostają po stronie A.
+    Bez move_people ludzie pozostają na miejscu, ale trasy są obliczane.
+    Nie ukrywamy błędów C2. Main i szyna pozostają po stronie A.
     """
 
     def __init__(self) -> None:
@@ -84,10 +86,7 @@ class Engine:
         rooms, doors = initial_hazards(building, scenario, config.fire, config.smoke)
         detectors = update_detectors(building, rooms, [], 0.0, config.fire, config.smoke)
         people = _initial_people(building, scenario)
-        compute_routes = getattr(routing, "compute_routes", None)
-        routes = [] if compute_routes is None else compute_routes(
-            building=building, rooms=rooms, doors=doors, settings=settings,
-        )
+        routes = routing.compute_routes(building=building, rooms=rooms, doors=doors)
         snapshot = SimulationSnapshot(
             building_id=building.id, tick=0, time_s=0.0, rooms=rooms, doors=doors,
             detectors=detectors, people=people, routes=routes,
@@ -125,14 +124,11 @@ class Engine:
                                          config.fire, config.smoke)
             current = next_time
 
-        compute_routes = getattr(routing, "compute_routes", None)
-        routes = [] if compute_routes is None else compute_routes(
-            building=building, rooms=rooms, doors=doors, settings=self._settings,
-        )
+        routes = routing.compute_routes(building=building, rooms=rooms, doors=doors)
         move_people = getattr(crowd, "move_people", None)
         people = previous.people
-        # Jeśli brak jeszcze tras, również nie uruchamiamy ruchu C2.
-        if move_people is not None and compute_routes is not None:
+        # C2.2–C2.4 są jeszcze w przygotowaniu.
+        if move_people is not None:
             people = move_people(
                 building=building, scenario=scenario, people=previous.people,
                 rooms=rooms, doors=doors, detectors=detectors, routes=routes,
