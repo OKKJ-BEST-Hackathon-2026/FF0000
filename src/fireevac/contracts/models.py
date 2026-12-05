@@ -413,16 +413,24 @@ class HazardousMaterial(ContractModel):
 
 
 class SituationReport(ContractModel):
-    """Fakty dla dowódcy liczone kodem (nie przez LLM), w kolejności z wywiadu (1.1, 1.2)."""
+    """Fakty dla dowódcy liczone kodem (nie przez LLM), w kolejności z wywiadu (1.1, 1.2).
 
-    people_in_building: NonNegativeInt
+    None = nie wiadomo (wersja podstawowa nie liczy ludzi ani rot) - to nie to samo co 0.
+    """
+
+    people_in_building: NonNegativeInt | None = None
     people_trapped: list[RoomCount] = Field(default_factory=list)
     hazardous_materials: list[HazardousMaterial] = Field(default_factory=list)
+    seconds_since_first_alarm: NonNegativeFloat | None = None  # None = żaden alarm SSP
+    # Pomieszczenia czujek dymu/ciepła w kolejności zadziałania (= kierunek dymu);
+    # pierwsze = pierwszy alarm. Ręczne ostrzegacze pominięte - wskazują człowieka, nie dym.
+    alarm_order_room_ids: list[RoomId] = Field(default_factory=list)
     rooms_on_fire: list[RoomId] = Field(default_factory=list)
     fire_seats: NonNegativeInt = 0  # liczba niezależnych ognisk
     blocked_exits: list[RoomId] = Field(default_factory=list)
+    open_exits: list[RoomId] = Field(default_factory=list)
     impassable_rooms: list[RoomId] = Field(default_factory=list)
-    recommended_teams: NonNegativeInt = 0  # szacowana liczba rot do rozpoznania
+    recommended_teams: NonNegativeInt | None = None  # szacowana liczba rot do rozpoznania
 
 
 class Advisory(ContractModel):

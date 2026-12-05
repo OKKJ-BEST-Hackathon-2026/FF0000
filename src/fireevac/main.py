@@ -19,6 +19,7 @@ import yaml
 from dotenv import load_dotenv
 from pydantic import Field
 
+from fireevac.agent.advisor import ReportAdvisor
 from fireevac.bus import InMemoryEventBus
 from fireevac.contracts.events import Event, Topic
 from fireevac.contracts.models import (
@@ -74,7 +75,7 @@ def describe(event: Event) -> str:
                 f"osób w budynku: {inside}"
             )
         case Advisory():
-            return f"meldunek [{p.priority}]: {p.title}"
+            return "meldunek dla dowódcy:\n" + p.text
         case ChatRequest():
             return f"pytanie: {p.text}"
         case ChatResponse():
@@ -101,12 +102,25 @@ async def run(config: AppConfig, ticks: int | None = None, interval_s: float | N
     if interval_s is None:
         interval_s = float(config.simulation.get("tick_s", 1.0))
 
+    # Agent: meldunek z najnowszego stanu co agent.interval_s (pierwszy od razu).
+    # Szablon działa natychmiast, więc wywołujemy go tutaj; wolny LLM trzeba by uruchamiać osobno.
+    advisor = ReportAdvisor()
+    advisory_interval_s = float(config.agent.get("interval_s", 15.0))
+    clock = asyncio.get_running_loop().time
+    last_advisory_at: float | None = None
+
     sent = 0
     try:
         while ticks is None or sent < ticks:
             await bus.publish(
                 Event(topic=Topic.SIMULATION_TICK, source="example", payload=snapshot)
             )
+            if last_advisory_at is None or clock() - last_advisory_at >= advisory_interval_s:
+                advisory = await advisor.assess(building, snapshot)
+                await bus.publish(
+                    Event(topic=Topic.AGENT_ADVISORY, source="agent", payload=advisory)
+                )
+                last_advisory_at = clock()
             sent += 1
             await bus.drain()
             await asyncio.sleep(interval_s)

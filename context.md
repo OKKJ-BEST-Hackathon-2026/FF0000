@@ -11,7 +11,7 @@ System:
 2. Symuluje rozprzestrzenianie się ognia i dymu oraz ruch ludzi.
 3. Dynamicznie wyznacza trasy ewakuacji i wskazuje osoby, które nie opuściły budynku.
 4. Pokazuje animację sytuacji na tle planu (dla sędziów i dowódcy straży).
-5. Udostępnia dowódcy agenta LLM (Claude), który cyklicznie analizuje aktualny stan i przygotowuje meldunki. Komunikacja ze strażą odbywa się przez radio; ekran (animacja + panel) służy wyłącznie do prezentacji. Szczegóły ekranu i przekazywania meldunków — do decyzji zespołu (sekcja 5).
+5. Udostępnia dowódcy agenta, który cyklicznie analizuje aktualny stan i przygotowuje meldunki. **Na razie meldunek układa szablon (bez LLM)**; Claude można dołączyć później, gdy meldunki z szablonu okażą się za długie (sekcja 8). Komunikacja ze strażą odbywa się przez radio; ekran (animacja + panel) służy wyłącznie do prezentacji. Szczegóły ekranu i przekazywania meldunków — do decyzji zespołu (sekcja 5).
 
 Odbiorcy: dowódca akcji ratowniczej (docelowo) i sędziowie hackathonu (demo). **Zespół jest w większości nietechniczny** — tłumacz prostymi słowami, proponuj proste rozwiązania.
 
@@ -20,8 +20,9 @@ Odbiorcy: dowódca akcji ratowniczej (docelowo) i sędziowie hackathonu (demo). 
 ## 2. Status
 
 - **Fundament jest gotowy** (wspólne kontrakty, szyna zdarzeń, konfiguracja, przykładowe dane, testy — 23 testy przechodzą).
-- **Moduły (floorplan, simulation, agent, web) są puste** — każdy realizuje jego właściciel (sekcja 5).
-- Do zrobienia przez koordynatora: `README.md` (na razie pusty).
+- **Moduły (floorplan, simulation, web) są puste** — każdy realizuje jego właściciel (sekcja 5).
+- Agent: gotowy meldunek w **wersji podstawowej — tylko pożar, bez ludzi**: fakty (`agent/situation.py`) + tekst z szablonu (`agent/advisor.py`), wysyłany co `agent.interval_s` z `main.py` (sekcja 8).
+- `README.md` uzupełniony (opis projektu i instrukcja uruchomienia).
 
 ## 3. Zasady dla każdego agenta
 
@@ -56,7 +57,7 @@ Na etapie fundamentu `uv run fireevac` wczytuje budynek i co sekundę nadaje na 
 
 | Osoba | Rola | Pliki (tylko te zmienia) | Co ma udostępnić |
 |---|---|---|---|
-| **A** | Koordynator + agent dla dowódcy | `contracts/*`, `bus.py`, `main.py`, `pyproject.toml`, `uv.lock`, `README.md`, `context.md`, wspólna część i sekcja `agent` w `config.yaml`, `agent/*`, `tests/test_contracts.py`, `tests/test_bus.py`, `tests/test_agent.py` | klasa `ClaudeAdvisor` w `agent/advisor.py` (interfejs `Advisor`); łączenie modułów w `main.py` |
+| **A** | Koordynator + agent dla dowódcy | `contracts/*`, `bus.py`, `main.py`, `pyproject.toml`, `uv.lock`, `README.md`, `context.md`, wspólna część i sekcja `agent` w `config.yaml`, `agent/*`, `tests/test_contracts.py`, `tests/test_bus.py`, `tests/test_agent.py` | klasa `ReportAdvisor` w `agent/advisor.py` (interfejs `Advisor`); łączenie modułów w `main.py` |
 | **B** | Budynek | `data/demo/building.json`, obraz planu w `data/demo/`, `floorplan/*`, `tests/test_floorplan.py` | klasa `JsonBuildingLoader` w `floorplan/importer.py` (interfejs `BuildingLoader`); kompletny opis IV piętra |
 | **C1** | Symulacja: ogień, dym, czujki + silnik | `simulation/hazards.py`, `simulation/detectors.py`, `simulation/engine.py`, `simulation.tick_s`, `simulation.fire`, `simulation.smoke` w `config.yaml`, część „zagrożenie” w `tests/test_simulation.py` | klasa `Engine` w `simulation/engine.py` (interfejs `SimulationEngine`) |
 | **C2** | Symulacja: drogi ewakuacji, ruch ludzi | `simulation/routing.py`, `simulation/crowd.py`, `simulation.people`, `simulation.routing` w `config.yaml`, część „ludzie i drogi” w `tests/test_simulation.py` | funkcje `compute_routes` i `move_people` (nazwy do potwierdzenia z C1), wywoływane przez `Engine` |
@@ -94,7 +95,7 @@ Każda osoba zaczyna rozmowę ze swoim agentem od:
 | Serwer | FastAPI + uvicorn (WebSocket) | ekran prezentacyjny, strumień stanów (wstrzymane do decyzji) |
 | Frontend | zwykły HTML/JS + `<canvas>`, bez kroku budowania | brak Node/Reacta |
 | Głos | — | rozmowa ze stroną nie jest budowana; sposób przekazania meldunków przez radio do decyzji |
-| LLM | Claude przez bibliotekę `anthropic`; model w `config.yaml` → `agent.model` | serwer zewnętrzny akceptowalny (wywiad 4.1) |
+| LLM | Claude przez bibliotekę `anthropic`; model w `config.yaml` → `agent.model` — **na razie nieużywany** (meldunek z szablonu) | serwer zewnętrzny akceptowalny (wywiad 4.1); szablon działa bez internetu i niczego nie zmyśla |
 | Trasy | `networkx` (graf pomieszczeń) | gotowe algorytmy najkrótszej ścieżki |
 | Konfiguracja | `config.yaml` (`pyyaml`), sekrety w `.env` (`python-dotenv`) | |
 | Testy i styl | `pytest`, `pytest-asyncio`, `httpx`, `ruff` | |
@@ -112,8 +113,8 @@ config.yaml ──► main.py ── tworzy szynę i łączy moduły (jedyne mie
                   │
   simulation.Engine.reset() / step() co tick_s ──► SimulationSnapshot ──[simulation.tick]──► web, agent
                   │
-  agent.ClaudeAdvisor.assess() co interval_s ──► Advisory ──[agent.advisory]──► web
-  (wstrzymane) web ──[chat.request]──► main ──► agent.ClaudeAdvisor.answer() ──[chat.response]──► web
+  agent.ReportAdvisor.assess() co interval_s ──► Advisory ──[agent.advisory]──► web
+  (wstrzymane) web ──[chat.request]──► main ──► agent.ReportAdvisor.answer() ──[chat.response]──► web
                   │
   (wstrzymane) web.create_app(bus) ── WebSocket ──► przeglądarka (ekran prezentacyjny: animacja, meldunki)
 ```
@@ -163,21 +164,23 @@ Statystyki (ilu ewakuowanych itp.) **nie są przechowywane** — liczy się je z
 ### Meldunki i czat (czat wstrzymany — modele zostają, nie implementować)
 | Model | Pola |
 |---|---|
-| `SituationReport` | `people_in_building`, `people_trapped` (lista `RoomCount`), `hazardous_materials` (lista `HazardousMaterial`), `rooms_on_fire`, `fire_seats`, `blocked_exits`, `impassable_rooms`, `recommended_teams` |
+| `SituationReport` | `people_in_building` (`None` = nie wiadomo), `people_trapped` (lista `RoomCount`), `hazardous_materials` (lista `HazardousMaterial`), `seconds_since_first_alarm` (`None` = brak alarmu), `alarm_order_room_ids` (czujki dymu/ciepła w kolejności zadziałania = kierunek dymu), `rooms_on_fire`, `fire_seats`, `blocked_exits`, `open_exits`, `impassable_rooms`, `recommended_teams` (`None` = nie wiadomo) |
 | `Advisory` | `id`, `created_at`, `based_on_tick`, `priority` (info/warning/critical), `title`, `text`, `room_ids`, `actions`, `situation` |
 | `ChatRequest` | `id`, `created_at`, `text` |
 | `ChatResponse` | `id`, `created_at`, `request_id`, `text`, `based_on_tick` |
 
-**`SituationReport` liczy kod (`agent/situation.py`), nie LLM.** Claude dostaje te fakty i tylko je formułuje — nie może dopisywać ludzi ani lokalizacji (największe ryzyko wg eksperta, wywiad 6.2).
+**`SituationReport` liczy kod (`agent/situation.py`), nie LLM.** Tekst układa szablon w `agent/advisor.py` (`render_report`); jeśli później dojdzie LLM, dostanie tylko te fakty i będzie je jedynie formułował — nie może dopisywać ludzi ani lokalizacji (największe ryzyko wg eksperta, wywiad 6.2).
+
+**Wersja podstawowa (decyzja zespołu):** meldunek opisuje tylko pożar — `build_situation_report(building, snapshot)` wypełnia czas od pierwszego alarmu (dowolna czujka, także ręczny ostrzegacz), kolejność alarmów (tylko czujki dymu/ciepła — ręczny ostrzegacz wskazuje człowieka, nie dym), pomieszczenia w ogniu, liczbę ognisk (płonące pomieszczenia połączone przejściem = jedno ognisko), zablokowane wyjścia (wszystkie drzwi zablokowane albo wyjście nieprzejezdne), drożne wyjścia i nieprzejezdne pomieszczenia. **Nie podaje ludzi, rot ani substancji niebezpiecznych** (`people_in_building` i `recommended_teams` = `None`, listy puste) — meldunek mówi wprost „brak danych o ludziach”.
 
 ### Zdarzenia (`events.py`)
 | Temat (`Topic`) | Dane (`payload`) | Nadawca → odbiorcy |
 |---|---|---|
 | `building.loaded` | `Building` | main → web |
 | `simulation.tick` | `SimulationSnapshot` | main (z `Engine`) → web, agent |
-| `agent.advisory` | `Advisory` | main (z `ClaudeAdvisor`) → web |
+| `agent.advisory` | `Advisory` | main (z `ReportAdvisor`) → web |
 | `chat.request` | `ChatRequest` | web → main/agent |
-| `chat.response` | `ChatResponse` | main (z `ClaudeAdvisor`) → web |
+| `chat.response` | `ChatResponse` | main (z `ReportAdvisor`) → web |
 
 Koperta: `Event(topic=..., source="nazwa-modułu", payload=...)` (+ automatyczne `id`, `created_at`). Zły typ danych dla tematu = błąd. Zdarzenie zapisuje się do JSON i odczytuje z powrotem (`Event.model_validate_json`).
 
@@ -187,7 +190,7 @@ Koperta: `Event(topic=..., source="nazwa-modułu", payload=...)` (+ automatyczne
 | `EventBus` | `async publish(event)`, `subscribe(topic, handler) -> unsubscribe` | `bus.InMemoryEventBus` |
 | `BuildingLoader` | `load(path) -> Building` | `floorplan.importer.JsonBuildingLoader` (B) |
 | `SimulationEngine` | `reset(building, scenario, settings) -> SimulationSnapshot`, `step() -> SimulationSnapshot` | `simulation.engine.Engine` (C1, wywołuje części C2); `settings` = sekcja `simulation` z `config.yaml` |
-| `Advisor` | `async assess(building, snapshot) -> Advisory`, `async answer(building, snapshot, request) -> ChatResponse` | `agent.advisor.ClaudeAdvisor` (A) |
+| `Advisor` | `async assess(building, snapshot) -> Advisory`, `async answer(building, snapshot, request) -> ChatResponse` | `agent.advisor.ReportAdvisor` (A) |
 
 ## 9. Szyna zdarzeń (`bus.py`)
 
@@ -236,7 +239,7 @@ Pełny wywiad: `docs/expert-interview.md`.
 | 2 | Pełny opis IV piętra w `building.json` + `JsonBuildingLoader` | B |
 | 3a | Symulacja: ogień, dym, czujki + silnik `Engine` | C1 |
 | 3b | Symulacja: drogi ewakuacji i ruch ludzi | C2 |
-| 4 | Meldunek (`situation.py`) + meldunki od Claude (`ClaudeAdvisor.assess`) | A |
+| 4 | Meldunek z faktów (`situation.py`) + tekst z szablonu (`ReportAdvisor.assess`) | A |
 | 5 | Automatyczny import planu z PNG (jeśli starczy czasu) | B |
 | — | Ekran prezentacyjny, przekazywanie meldunków przez radio, ewentualne pytania dowódcy | **wstrzymane do decyzji** |
 
