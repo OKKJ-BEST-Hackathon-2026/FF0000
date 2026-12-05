@@ -2,8 +2,17 @@
 
 import pytest
 
-from fireevac.contracts.models import Building, SimulationSnapshot, read_json
+from fireevac.contracts.models import (
+    Building,
+    DetectorState,
+    Person,
+    PersonStatus,
+    RoomState,
+    SimulationSnapshot,
+    read_json,
+)
 from fireevac.main import DEFAULT_CONFIG, load_config
+from fireevac.simulation.crowd import move_people
 from fireevac.simulation.routing import compute_routes
 
 CONFIG = load_config(DEFAULT_CONFIG)
@@ -48,3 +57,53 @@ def test_unblocked_k3_gives_safe_route(building, snapshot):
     route = routes_by_room(building, snapshot.rooms, doors)["416B"]
     assert route.safe
     assert route.path == ["416B", "KOR-3", "K3"]
+
+
+# ------------------------------------------------------------ początek ewakuacji (C2.2)
+
+
+def unaware_people(building):
+    rooms = [r for r in building.rooms if not r.is_exit]
+    return [
+        Person(id=f"P{i}", room_id=r.id, status=PersonStatus.UNAWARE) for i, r in enumerate(rooms)
+    ]
+
+
+def statuses(building, time_s, drills_done=False, smoky_room=None, alarm_at=None):
+    rooms = [
+        RoomState(room_id=r.id, smoke=0.5 if r.id == smoky_room else 0.0) for r in building.rooms
+    ]
+    detectors = [
+        DetectorState(detector_id=d.id, triggered=alarm_at is not None, triggered_at_s=alarm_at)
+        for d in building.detectors
+    ]
+    people = move_people(
+        building,
+        unaware_people(building),
+        rooms,
+        detectors,
+        [],
+        time_s,
+        drills_done,
+        CONFIG.simulation,
+    )
+    return {p.room_id: p.status for p in people}
+
+
+def test_without_drills_people_hesitate(building):
+    assert set(statuses(building, 60).values()) == {PersonStatus.UNAWARE}
+
+
+def test_with_drills_people_react_fast(building):
+    assert set(statuses(building, 45, drills_done=True).values()) == {PersonStatus.EVACUATING}
+
+
+def test_smoke_in_room_means_immediate_reaction(building):
+    result = statuses(building, 0, smoky_room="416B")
+    assert result.pop("416B") == PersonStatus.EVACUATING
+    assert set(result.values()) == {PersonStatus.UNAWARE}
+
+
+def test_alarm_shortens_hesitation(building):
+    assert set(statuses(building, 89, alarm_at=30).values()) == {PersonStatus.UNAWARE}
+    assert set(statuses(building, 90, alarm_at=30).values()) == {PersonStatus.EVACUATING}

@@ -15,6 +15,12 @@ scenario:
 # ------------------------------------------------ moduł 2: symulacja (właściciel: C)
 simulation:
   tick_s: 1.0             # co ile sekund nadawany jest nowy stan
+  people:                 # właściciel: C2
+    delay_no_drills_s: 180  # zwlekanie bez ćwiczeń
+    delay_drills_s: 30      # zwlekanie po ćwiczeniach
+    delay_spread: 0.5       # rozrzut ±50% między osobami
+    alarm_reaction_s: 60    # najpóźniejsza reakcja po pierwszym alarmie
+    smoke_alert: 0.1        # tyle dymu w pokoju = natychmiastowa reakcja
 
 # ------------------------------------------------ moduł 3: agent (właściciel: A)
 agent:
