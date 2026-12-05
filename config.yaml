@@ -15,6 +15,29 @@ scenario:
 # ------------------------------------------------ moduł 2: symulacja (właściciel: C)
 simulation:
   tick_s: 1.0             # co ile sekund nadawany jest nowy stan
+  # Parametry umownego modelu demo; nie są progami bezpieczeństwa w rzeczywistości.
+  fire:
+    initial_intensity: 0.04
+    growth_per_s: 0.004
+    fuel_low: 0.55
+    fuel_medium: 1.0
+    fuel_high: 1.6
+    spread_threshold: 0.85
+    impassable_threshold: 0.15
+    ambient_temperature_c: 20.0
+    temperature_rise_c: 450.0
+    impassable_temperature_c: 65.0
+    heat_detector_threshold_c: 57.0
+  smoke:
+    production_per_s: 0.055
+    spread_per_s: 0.024
+    opening_factor: 0.5
+    closed_door_factor: 0.2
+    closed_fire_door_factor: 0.02
+    dissipation_per_s: 0.001
+    temperature_rise_c: 70.0
+    impassable_threshold: 0.6
+    detector_threshold: 0.15
 
 # ------------------------------------------------ moduł 3: agent (właściciel: A)
 agent:
